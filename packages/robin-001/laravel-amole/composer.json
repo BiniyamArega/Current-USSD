@@ -1,0 +1,31 @@
+{
+    "name": "robin-001/laravel-amole",
+    "description": "Amole Service API and Amole Pay API",
+    "type": "library",
+    "require": {
+        "guzzlehttp/guzzle": "7.4.x-dev"
+    },
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Robin001\\LaravelAmole\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Robin001\\LaravelAmole\\ServiceProvider"
+            ],
+            "aliases": {
+                "LaravelAmole": "Robin001\\LaravelAmole\\Facade"
+            }
+        }
+    },
+    "authors": [
+        {
+            "name": "Robinson Okello",
+            "email": "okellorobinson@aim.com"
+        }
+    ],
+    "minimum-stability": "dev"
+}

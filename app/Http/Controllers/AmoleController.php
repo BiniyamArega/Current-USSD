@@ -1,0 +1,1131 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Agent;
+use App\Models\UssdMenu;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Robin001\LaravelAmole\AmolePay;
+use Robin001\LaravelAmole\AmoleService;
+use Robin001\LaravelAmole\Models\Account;
+use Robin001\LaravelAmole\Models\AirtimeDenomination;
+use Robin001\LaravelAmole\Models\AirtimeProvider;
+use Robin001\LaravelAmole\Models\Biller;
+use Robin001\LaravelAmole\Models\BillerItem;
+use Robin001\LaravelAmole\Models\ContentCategory;
+use Robin001\LaravelAmole\Models\ContentItem;
+use Robin001\LaravelAmole\Models\ContentType;
+use Robin001\LaravelAmole\Models\Customer;
+use Robin001\LaravelAmole\Models\PaymentAction;
+
+class AmoleController extends Controller
+{
+    protected $amoleService;
+    protected $amolePay;
+
+    public function __construct()
+    {
+        $this->amoleService = new AmoleService();
+        $this->amolePay =  new AmolePay();
+    }
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Exception
+     */
+    public function getCustomer(Request $request){
+        return response()->json($this->amoleService->customerGet($request->msisdn));
+    }
+
+    public function registerExisting(Request $request){
+
+        if($request->pin!=$request->cpin){
+            return response()->json(['session_continue'=>0,'response'=>__('ussd.pin_mismatch')]);
+        }
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $ac = $this->amoleService->customerGet($msisdn);
+
+        try{
+        $response = $this->amoleService->pinSet($msisdn,$request->pin,$ac->language);
+        if($response['PINStatus']=="Success"){
+
+            Customer::updateOrcreate(['mobile_tel'=>$msisdn],[
+                'mobile_tel'=>$msisdn,
+                'first_name'=>$ac->firstName,
+                'second_name'=>$ac->secondName,
+                'email'=>$ac->email ?? '',
+                'city'=>$ac->city ?? '',
+                'address1'=>$ac->address1 ?? '',
+                'id_number'=>$ac->iDNumber ?? '',
+                'loyalty_id_number'=>$ac->loyaltyIDNumber ?? '',
+                'country'=>$ac->country ?? '',
+                'ext_key1'=>$ac->extKey1 ?? '',
+                'ext_key2'=>$ac->extKey2 ?? '',
+                'ext_key3'=>$ac->extKey2 ?? '',
+                'pin_status'=>true,
+                'language'=>$ac->language
+            ]);
+
+            return response()->json(['session_continue'=>0,'response'=>__('ussd.pinset_success'),'goto'=>env('MAIN_MENU')]);
+        }
+        else{
+            return response()->json(['session_continue'=>0,'response'=>__('ussd.pinset_error')]);
+        }
+        }
+        catch (Exception $ex){
+            return response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function registerNew(Request $request){
+
+        $gender =[1=>'M',2=>'F'];
+        $language=[
+            1=>'AM',
+            2=>'OR',
+            3=>'TG',
+            4=>'EN'
+        ];
+
+        $customer =new \stdClass();
+        $customer->mobile_tel=UssdMenu::formatMSISDN($request->msisdn);
+        $customer->first_name=$request->first_name;
+        $customer->second_name=$request->surname;
+        $customer->email=$request->email;
+        $customer->city=$request->city;
+        $customer->dob=$request->dob;
+        $customer->gender=$gender[$request->gender];
+        $customer->language=$language[$request->language];
+
+        try{
+            $this->amoleService->customerAdd($customer);
+            return response()->json(['session_continue'=>0,'response'=>__('ussd.register_success'),'goto'=>env('REGISTER_EXISTING')]);
+
+        }
+        catch (\Exception $ex){
+            return response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+
+    }
+
+    public function getAccounts(Request $request){
+        
+        $accounts = "";
+        $account_id = "";
+        $merchant_flag = '';
+        if($request->is_agent==1){
+            $merchant_flag = true;
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $account_id = $agent->device_id;
+        }else{
+            $merchant_flag = false;
+            $account_id = UssdMenu::formatMSISDN($request->msisdn);
+        }
+        $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
+        $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+
+        if(count($accounts)!=count($db_accounts)){
+            Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
+        }
+
+        $accounts = Account::where('customer_id',$account_id)->with('account_type')->orderBy('account_type_id','asc')->get();
+        $response = "";
+        // $display_order = 1;
+        foreach($accounts as $account){
+            $response.=$account->account_type_id.". ".$account->account_type->short_name."[".$account->account_number."]|";
+            // $display_order++;
+        }
+        return response()->json(['session_continue'=>1,'response'=>$response]);
+    }
+
+    public function accountBalance(Request $request){
+        $account_id = '';
+        $account = '';
+        $merchant_flag = '';
+        try {
+        if($request->is_agent==1){
+            $merchant_flag = false;
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $account_id = $agent->device_id;
+        }else{
+            $merchant_flag = false;
+            $account_id = UssdMenu::formatMSISDN($request->msisdn);
+        }
+
+
+        if (isset($request->account)) {
+            $account = Account::where('account_type_id', $request->account)->where('customer_id', $account_id)->first();
+            // return $account;
+        }
+
+        $balance = $this->amoleService->accountGet($account->account_number,$merchant_flag);
+        //return $balance;
+        $response = $balance->name . "|Acc #:" . $balance->accountNumber . "|Cust ID: " . $request->msisdn . "|Bal:" . $balance->availableBalance . "ETB";
+        return response()->json(['session_continue' => 0, 'response' => $response]);
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+    }
+
+    public function last5Transastions(Request $request){
+        $account_id = '';
+        $account = '';
+        $merchant_flag = '';
+        try {
+        if($request->is_agent==1){
+            $merchant_flag = false;
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $account_id = $agent->device_id;
+            $accounts = $this->amoleService->accountGetAll($account_id,true);
+            $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+        }else{
+            $merchant_flag = false;
+            $account_id = UssdMenu::formatMSISDN($request->msisdn);
+            $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
+            $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+        }
+
+        
+
+        if(count($accounts)!=count($db_accounts)){
+            Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
+        }
+
+
+        if (isset($request->account)) {
+            $account = Account::where('customer_id', $account_id)->first();
+            // return $account;
+        }
+
+        $account_detail = $this->amoleService->accountGet($account->account_number,$merchant_flag);
+        //return $balance;
+        $transactions = $account_detail->last5Trans;
+        $trans_report = '';
+        $trans_no = 1;
+        foreach($transactions as $transaction){
+            $trans_report = $trans_report."|".$trans_no.": " . $transaction->amount." (".$transaction->transDate.")";
+            $trans_no += 1;
+        }
+        $response = "Last 5 Transactions".$trans_report;
+        return response()->json(['session_continue' => 0, 'response' => $response]);
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+    }
+
+    public function sendAmole(Request $request){
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_send',['amount'=>$request->amount,'recipient'=>$request->destination_account]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+        $sender = UssdMenu::formatMSISDN($request->msisdn);
+        $recipient = UssdMenu::formatMSISDN($request->destination_account);
+        try {
+            $transfer = $this->amoleService->transferP2P($sender, $request->pin, $recipient, $request->amount);
+            $ref_num = $transfer['HDR_ReferenceNumber'];
+            $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
+            $balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+
+            $response = __('ussd.send_success',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'balance'=>$balance]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(\Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function makePayment(Request $request){
+
+
+        $customer_id = UssdMenu::formatMSISDN($request->destination_account);
+        $amount = $request->amount;
+
+        if(strval($request->payment_action)==PaymentAction::DEPOSIT){
+            $message = __('ussd.cashin_confirm',['amount'=>$amount,'recipient'=>$customer_id]);
+            $description = "CASH-IN through USSD Agency Banking";
+            $trx_type = "CASH-IN";
+            $request->pin=null;
+        }
+        elseif(strval($request->payment_action)==PaymentAction::WITHDRAWAL){
+            $message = __('ussd.cashout_confirm',['amount'=>$amount,'recipient'=>$customer_id]);
+            $description = "CASH-OUT through USSD Agency Banking";
+            $trx_type = "CASH-OUT";
+        }
+        else{
+            $message = __('ussd.confirm_send',['amount'=>$amount,'recipient'=>$customer_id]);
+            $description = "Payment from USSD Agency Banking";
+            $trx_type = "AGENT TRANSACTION";
+        }
+
+
+        if(!isset($request->confirm)){//display confirmation message
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try {
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $add_info=['BODY_AdditionalInfo5'=>$agent->device_id];
+
+            $response = $this->amolePay->makePayment(
+                $customer_id,
+                $request->amount,
+                $request->payment_action,
+                $request->pin,
+                $description,
+                $add_info
+            );
+            return response()->json(['session_continue' => 0, 'response' => __('ussd.cashinout_success',['type'=>$trx_type,'amount'=>$amount,'recipient'=>$customer_id,'ref_num'=>$response->hdrReferenceNumber])]);
+
+        }
+        catch(\Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+
+    public function payMerchant(Request $request){
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_merchant',['amount'=>$request->amount,'recipient'=>$request->merchant_id]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+            try {
+
+                if($request->merchant_id=='KIDAMEMART'){
+                    $response = $this->amolePay->payMerchant(
+                        $request->msisdn,
+                        $request->amount,
+                        $request->merchant_id,
+                        $request->pin,
+                        __FUNCTION__,
+                        'KIDAMEMART',
+                        'KIDAMEMART'
+                    );
+                }
+                else{
+                    $response = $this->amolePay->payMerchant(
+                        $request->is_agent==1?"CASH$request->customer_msisdn":$request->msisdn,
+                        $request->amount,
+                        $request->merchant_id,
+                        $request->pin,
+                        __FUNCTION__,
+                    );
+                }
+
+                return response()->json(['session_continue' => 0, 'response' => __('ussd.merchant_success',['amount'=>$request->amount,'merchant_id'=>$request->merchant_id,'ref_num'=>$response->hdrReferenceNumber])]);
+            }
+            catch (\Exception $e){
+                return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
+            }
+
+    }
+
+    public function transferFunds(Request $request){
+
+        if(!isset($request->confirm)){//display confirmation message
+            $accounts = Account::where('customer_id',$request->msisdn)->with('account_type')->where('account_type_id',$request->destination_account)->orderBy('account_type_id','asc')->get();
+            $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$accounts['0']->account_type->short_name.'['.$accounts['0']->account_number.']']);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+        try {
+            $src_account = '';
+            $dest_account = '';
+            $accounts = Account::where('customer_id',$request->msisdn)->with('account_type')->orderBy('account_type_id','asc')->get();
+            foreach($accounts as $account){
+                if($account->account_type->id == $request->source_account){
+                    $src_account = $account->account_number;
+                }
+                if($account->account_type->id == $request->destination_account){
+                    $dest_account = $account->account_number;
+                }
+            }
+
+            $transfer = $this->amoleService->transfer($src_account, $dest_account, $request->amount);
+            $ref_num = $transfer['HDR_ReferenceNumber'];
+            $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
+            $src_account_name = $transfer['BODY_ServiceResponse']['SourceAccountName'];
+            $src_balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+            $dest_account_name = $transfer['BODY_ServiceResponse']['DestAccountName'];
+            $dest_balance = $transfer['BODY_ServiceResponse']['DestNewBalance'];
+
+            $response = __('ussd.transfer_success',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'src_acc'=>$src_account_name,'src_balance'=>$src_balance,'dest_acc'=>$dest_account_name,'dest_balance'=>$dest_balance]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch (\Exception $e){
+            return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
+        }
+    }
+
+    public function payBills(Request $request){
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_payment',['amount'=>$request->amount,'recipient'=>$request->merchant_id]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+        return response()->json(['session_continue'=>0,'response'=>__FUNCTION__]);
+    }
+
+    public function airtimeDenominations(Request $request){
+        $airtime_inventory = $this->amoleService->airtimeInventory()['AirtimeInventory'];
+        if (count($airtime_inventory) != AirtimeDenomination::all()->count()) {
+            DB::statement("SET foreign_key_checks=0");
+            AirtimeDenomination::truncate();
+            DB::statement("SET foreign_key_checks=1");
+        }
+        $index = 1;
+        foreach($airtime_inventory as $inventory_val){
+            AirtimeDenomination::updateOrcreate(['id'=>$index],[
+                'denomination'=>$inventory_val['Denomination'],
+                'count'=>$inventory_val['Count']
+            ]);
+            $index++;
+        }
+        
+        $denominations = AirtimeDenomination::all();
+        $response = "Select denomination or enter Amount";
+        foreach ($denominations as $denomination){
+            if($denomination->count > 0){
+                $response .= "|".$denomination->id.". ".$denomination->denomination." ETB";
+            }
+        }
+        return response()->json(['session_continue'=>1,'response'=>$response]);
+
+    }
+
+    public function airtimeProviders(Request $request){
+        $providers = AirtimeProvider::all();
+        $response = '';
+        logger($providers);
+        foreach($providers as $provider){
+            $response .= $provider->id.". ".$provider->vendor_name."|";
+        }
+        
+        return response()->json(['session_continue'=>1,'response'=>$response]);
+    }
+
+    public function airtimeTopUp(Request $request){
+        //get airtime denominations
+        $amount=$request->amount;
+        
+        $recipient = $request->destination_account ?? $request->msisdn;
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_airtime',['amount'=>$amount,'recipient'=>$recipient]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+        try{
+            $add_info['BODY_AdditionalInfo2']=$recipient;
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                $add_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->provider)){
+                $provider = AirtimeProvider::where('id',$request->provider)->firstOrFail();
+            }
+            $vendor_account = $provider->vendor_account??'ETC';
+            $response = $this->amolePay->airtimeTopUp(
+                $request->is_agent==1?"CASH$request->customer_msisdn":$request->msisdn,
+                $amount,
+                $add_info,
+                $request->pin,
+                $vendor_account
+            );
+        //  return [$response->hdrReferenceNumber];
+            return response()->json(['session_continue'=>0,'response'=>__('ussd.airtime_success',['amount'=>$amount,'ref_num'=>$response->hdrReferenceNumber,'recipient'=>$recipient])]);
+        }
+        catch (\Exception $ex){
+            logger($ex);
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+    }
+
+    public function airtimeGetPIN(Request $request){
+        return $this->amoleService->airtimeGetPIN($request->reference_number);
+    }
+
+    public function contentGetTypes(Request $request){
+        try {
+            $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+            $customer = Customer::where('mobile_tel', $msisdn)->first();
+            $types = $this->amoleService->contentGetTypes($customer->language)['BODY_ServiceResponse']['ContentTypes'];
+            if (count($types) != ContentType::all()->count()) {
+                DB::statement("SET foreign_key_checks=0");
+                ContentType::truncate();
+                DB::statement("SET foreign_key_checks=1");
+            }
+            $order = 1;
+            foreach ($types as $type) {
+                ContentType::updateOrcreate(['id'=> $order],[
+                    'display_order' => $order,
+                    'name' => $type['Name'],
+                    'content_type_id' => $type['ContentTypeID']
+                ]);
+                $order++;
+            }
+            $db_content_types = ContentType::orderBy('display_order')->get();
+            $response = '';
+            foreach ($db_content_types as $db_type) {
+                $menu_item = $db_type->display_order . ". " . $db_type->name . '|';
+                if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                    $response .= env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
+                    return response()->json(['session_continue' => 1, 'response' => $response]);
+                } else {
+                    $response .= $menu_item;
+                }
+            }
+            $response .= "0. Back";
+            return response()->json(['session_continue' => 1, 'response' => $response]);
+        }
+        catch (Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+    }
+
+    public function contentGetCat(Request $request){
+        try {
+            $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+            $customer = Customer::where('mobile_tel', $msisdn)->first();
+            $type = ContentType::where('display_order', $request->content_type)->first();
+            $categories = $this->amoleService->contentGetCat($type->content_type_id, $customer->language)['BODY_ServiceResponse']['Categories'];
+
+            if (count($categories) != $type->categories->count()) {
+                DB::statement("SET foreign_key_checks=0");
+                ContentCategory::truncate();
+                DB::statement("SET foreign_key_checks=1");
+            }
+            $order = 1;
+            foreach ($categories as $category) {
+                ContentCategory::updateOrcreate(['id'=> $order],[
+                    'display_order' => $order,
+                    'name' => $category['Name'],
+                    'category_id' => $category['CategoryID'],
+                    'location' => $category['Location'],
+                    'event_begin' => Carbon::parse($category['EventBegin']),
+                    'event_end' => Carbon::parse($category['EventEnd']),
+                    'content_type_id' => $type->id
+                ]);
+                $order++;
+            }
+            $db_categories = ContentCategory::where('content_type_id', $type->id)->get();
+            //  return $db_content_types;
+            $response = '';
+            foreach ($db_categories as $db_category) {
+                $menu_item = $db_category->display_order . ". " . $db_category->name . '|';
+                if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                    $response .= env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
+                    return response()->json(['session_continue' => 1, 'response' => $response]);
+                } else {
+                    $response .= $menu_item;
+                }
+            }
+            $response .= "0. Back";
+            return response()->json(['session_continue' => 1, 'response' => $response]);
+        }
+        catch (Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+    }
+
+    /**
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     * @throws \Exception
+     */
+    public function contentGetItems(Request $request){
+            $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+            $customer = Customer::where('mobile_tel', $msisdn)->first();
+            $type = ContentType::where('display_order', $request->content_type)->first();
+            $category = ContentCategory::where('display_order', $request->content_category)->where('content_type_id', $type->id)->first();
+
+
+            try{
+                $items = $this->amoleService->contentGetItems($category->category_id, $customer->language)['BODY_ServiceResponse']['ContentItems'];
+            }
+            catch(\Exception $ex){
+                return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+            }
+
+            if (count($items) != $category->items->count()) {
+                DB::statement("SET foreign_key_checks=0");
+                ContentItem::truncate();
+                DB::statement("SET foreign_key_checks=1");
+            }
+            $order = 1;
+            foreach ($items as $item) {
+                ContentItem::updateOrcreate(['id' => $order],[
+                    'display_order' => $order,
+                    'name' => $item['Name'],
+                    'content_item_id' => $item['ItemID'],
+                    'item_price' => $item['ItemPrice'],
+                    'content_category_id' => $category->id
+                ]);
+                $order++;
+            }
+
+            $db_items = ContentItem::where('content_category_id', $category->id)->get();
+            $response = "";
+            foreach ($db_items as $item) {
+                $menu_item = $item->display_order . ". " . $item['name'] . "|";
+                if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                    $response .= env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
+                    return response()->json(['session_continue' => 1, 'response' => $response]);
+                } else {
+                    $response .= $menu_item;
+                }
+            }
+            $response .= "0. Back";
+            return response()->json(['session_continue' => 1, 'response' => $response]);
+
+    }
+
+    public function ticketPayment(Request $request){
+
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $customer = Customer::where('mobile_tel', $msisdn)->first();
+        $type = ContentType::where('display_order', $request->content_type)->first();
+        $category = ContentCategory::where('display_order', $request->content_category)->where('content_type_id', $type->id)->first();
+        $item = ContentItem::where('display_order',$request->content_item)->where('content_category_id',$category->id)->first();
+
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>'CONTENT',
+            'BODY_AdditionalInfo2'=>$item->content_item_id,
+            'BODY_AdditionalInfo3'=>intval($request->quantity),
+            'BODY_AdditionalInfo4'=>($request->is_agent==1?$request->destination_account:$msisdn),//receiver mobile number
+
+        ];
+
+        if($request->is_agent==1){
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $additional_info['BODY_VendorAccount']=$agent->device_id;
+        }
+
+            try{
+                $itemCost = $this->amoleService->contentCalc($item->content_item_id,$request->quantity)['BODY_ServiceResponse'];
+               // $amount = number_format($itemCost['TotalPayment'],2);
+                $fee = number_format($itemCost['Fee1'],2);
+                $unitPrice = number_format($itemCost['UnitPrice'],2);
+                //$bill = $this->amolePay->billLookup($msisdn,$additional_info);
+                //$amount = number_format($bill->bodyAmount,2);
+                $amount = number_format($itemCost['TotalPayment'],2);
+
+            }
+            catch(\Exception $ex){
+                return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+            }
+
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_ticket',['item'=>$item->name,'category'=>$category->name,
+                'amount'=>$amount,
+                'quantity'=>$request->quantity,
+                'fees'=>$fee,
+                'unit_price'=>$unitPrice]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+
+        try{
+            
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->destination_account":$msisdn,$amount,$request->is_agent==0 ? $request->pin:null,$additional_info);
+            $response=__('ussd.ticket_success',['item'=>$item->name,'category'=>$category->name,'amount'=>$amount,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function contentGetItemPrice(Request $request){
+        return $this->amoleService->contentGetItemPrice($request->item_id);
+    }
+
+    public function contentCalc(Request $request){
+       return $this->amoleService->contentCalc($request->item_id,$request->quantity);
+    }
+
+    public function billServiceProviders(Request $request){
+
+        $customer_id = $request->msisdn;
+
+        $response = $this->amoleService->billServiceProviders();
+        return $response;
+        return response()->json(['session_continue'=>0,'response'=>$response]);
+    }
+
+    public function billServiceFee(Request $request){
+
+        $customer_id = $request->msisdn;
+        $vendor = $request->biller_id;
+        $response = $this->amoleService->billServiceFee($vendor);
+        return $response;
+        return response()->json(['session_continue'=>0,'response'=>$response]);
+    }
+
+    public function billLookUp(Request $request){
+
+        $customer_id = $request->msisdn;
+        $biller_id = $request->biller_id;
+        $account = $request->account_number;
+        $product_code = $request->product_code;
+        $response = $this->amoleService->billLookup($biller_id,$account,$product_code);
+        return $response;
+        return response()->json(['session_continue'=>0,'response'=>$response]);
+    }
+
+    public function dstvCatalog(){
+        $catalog =  $this->amoleService->dstvCatalog()['DStvCatalog'];
+        $biller = Biller::where('biller_id',Biller::DSTV)->first();
+        $items = BillerItem::where('biller_id',$biller->id)->get();
+        //return ['catalog'=>count($catalog),'items'=>count($items)];
+        if(count($catalog)!=count($items)){
+            BillerItem::where('biller_id',$biller->id)->delete();
+            $display_order=1;
+            foreach($catalog as $product){
+                BillerItem::create([
+                    'biller_id'=>$biller->id,
+                    'display_order'=>$display_order,
+                    'name'=>$product['Product'],
+                    'code'=>$product['ProductCode'],
+                    'monthly_price'=>$product['MonthlyPrice'],
+                    'yearly_price'=>$product['YearlyPrice']
+
+                ]);
+                $display_order++;
+            }
+        }
+      // return BillerItem::where('biller_id',$biller->id)->orderBy('display_order','asc')->get();
+    }
+
+    public function dstvBillLookup(Request $request){
+        $catalog_update = $this->dstvCatalog();
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::DSTV,
+            'BODY_VendorAccount'=>$request->card_number,//dstv account number
+        ];
+        $additional_info['BODY_AdditionalInfo2']=$request->product;
+        $additional_info['BODY_AdditionalInfo3']=$request->quantity;
+        $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
+      //$bill = $this->amoleService->dstvBillLookUp($request->card_number);
+      return [$bill];
+
+    }
+
+    public function dstvPayment(Request $request){
+        $catalog_update = $this->dstvCatalog();
+
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $card_number = $request->card_number;
+        $quantity = $request->quantity ??1;
+        $amount = number_format($request->amount??0,2);
+        $biller = Biller::where('biller_id',Biller::DSTV)->first();
+
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::DSTV,
+            'BODY_VendorAccount'=>$card_number,//dstv account number
+        ];
+
+
+    try{
+           //$this->dstvCatalog();//update the dstv catalog in the db
+            //$fee = number_format($this->amoleService->billServiceFee(Biller::DSTV)['ServiceFee'],2);
+            $bill = $this->amoleService->dstvBillLookUp($card_number);
+            $fee = number_format($bill['ServiceFee'],2);
+            $customer_name = $bill['Line1']."(".$card_number.")";
+            $package = $bill['Line3'];
+            //Amount based no  option
+            switch($request->option){
+                case "current_bill":
+                    $amount = number_format($bill['AmountDue'],2);
+                    $additional_info['BODY_AdditionalInfo3']=$quantity;
+                    $totalCost = number_format(($amount*$quantity)+$fee,2);
+                    break;
+                case "change_package":
+                    $product = BillerItem::where('display_order',$request->product_code)->where('biller_id',$biller->id)->first();
+                    $amount = number_format($product['monthly_price'],1);
+                    $totalCost = number_format(($quantity*$amount)+$fee,2);
+                    $package = $product['name'];
+                    $additional_info['BODY_AdditionalInfo2']=$product['code'];
+                    $additional_info['BODY_AdditionalInfo3']=$quantity;
+                    break;
+                case "specific_amount":
+                    $totalCost = ($amount*$quantity)+$fee;
+                    $product =
+                    $additional_info['BODY_AdditionalInfo2']="PAY";
+                    break;
+                case "BOX":
+                    $package = "Box Office";
+
+                    $additional_info['BODY_AdditionalInfo2']="BOX";
+                    $bo_bill = $this->amolePay->billLookUp($msisdn,$additional_info);
+                    $amount = number_format($bo_bill->bodyAmount);
+                    $totalCost=$amount+$fee;
+                    break;
+                case "PVR":
+                    $package = "PVR Access Service";
+                    $quantity = $request->quantity;
+                    $product = BillerItem::where('code',"premhd")->where('biller_id',$biller->id)->first();
+                    $amount = $product['monthly_price'];
+                    $totalCost = ($quantity*$amount)+$fee;
+                    $package = $product['name'];
+                    $additional_info['BODY_AdditionalInfo2']="PVR";
+                    $additional_info['BODY_AdditionalInfo3']=$quantity;
+                    break;
+            }
+
+
+        }
+        catch(\Exception $ex){
+        logger($ex);
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_dstv',['name'=>$customer_name,'item'=>$package,'amount'=>number_format($amount,2),'total'=>number_format($totalCost,2),'fees'=>number_format($fee,2),'quantity'=>$quantity]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,number_format($totalCost),$request->is_agent==0 ? $request->pin:null,$additional_info);
+            $response=__('ussd.dstv_success',['name'=>$customer_name,'item'=>$package,'amount'=>$totalCost,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            logger($ex);
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function canalBillLookup(Request $request){
+        $bill = $this->amoleService->canalBillLookup($request->renewal_number);
+        $amount_due = $bill['AmountDue'];
+        $service_fee = $bill['ServiceFee'];
+        $total_payment = $bill['TotalPayment'];
+        $package = $bill['Package'];
+        return $bill;
+
+    }
+
+    public function canalPayment(Request $request){
+
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $renewal_number = $request->renewal_number;
+
+
+        try{
+
+            $bill = $this->amoleService->canalBillLookup($renewal_number);
+            $amount_due = $bill['AmountDue'];
+            $service_fee = $bill['ServiceFee'];
+            $total_payment = $bill['TotalPayment'];
+            $package = $bill['Package'];
+            //return $bill;
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_canal',['package'=>$package,'amount'=>number_format($total_payment),'fees'=>number_format($service_fee)]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::CANAL,
+            'BODY_VendorAccount'=>$renewal_number,//canal+ renewal number
+
+        ];
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,number_format($total_payment),$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.canal_success',['package'=>$package,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function etairBillLookup(Request $request){
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::ETAIR,
+            'BODY_AdditionalInfo2'=>$request->pnr,//etair renewal number
+        ];
+        $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
+        $message = __('ussd.confirm_etair',['pnr'=>$request->pnr,'amount'=>number_format($bill->bodyAmount,2)]);
+        return response()->json(['session_continue'=>1,'response'=>$message]);
+        return [$bill];
+
+    }
+
+    public function etairPayment(Request $request){
+
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $pnr = $request->pnr;
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::ETAIR,
+            'BODY_AdditionalInfo2'=>$pnr,//etair renewal number
+        ];
+
+
+        try{
+
+            $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
+
+            $total_payment = number_format($bill->bodyAmount,2);
+
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_etair',['pnr'=>$pnr,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.etair_success',['pnr'=>$pnr,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function websprixBillLookup(Request $request){
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::WEBSPRIX,
+            'BODY_VendorAccount'=>$request->client_id,//websprix renewal number
+        ];
+        $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
+
+        return [$bill];
+
+    }
+
+    public function websprixPayment(Request $request){
+
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $client_id = $request->client_id;
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Biller::WEBSPRIX,
+	        'BODY_VendorAccount'=>$client_id,//websprix client id
+        ];
+
+
+	try{
+		
+                $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
+                $total_payment = number_format($bill->bodyAmount,2);
+
+
+
+            }
+            catch(\Exception $ex){
+                return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+            }
+
+            if(!isset($request->confirm)){//display confirmation message
+                $message = __('ussd.confirm_websprix',['client_id'=>$client_id,'amount'=>$total_payment]);
+                return response()->json(['session_continue'=>1,'response'=>$message]);
+            }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+	    try{
+		    if($request->is_agent==1){
+                    $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                    $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                    $request->pin=null;
+                }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.websprix_success',['client_id'=>$client_id,'amount'=>$response->bodyAmount,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+
+    }
+
+    public function unLockAccount(Request $request){
+
+        $customer_id = $request->msisdn;
+        $account = Account::where('customer_id',$customer_id)->where('account_type_id',$request->account)->first();
+        $pin = $request->pin;
+        $response = $this->amoleService->accountUnLock($customer_id,$pin,$account->account_number);
+
+        return response()->json(['session_continue'=>0,'response'=>$response]);
+    }
+
+    public function lockAccount(Request $request){
+
+        $customer_id = $request->msisdn;
+        $account = Account::where('customer_id',$customer_id)->where('account_type_id',$request->account)->first();
+        $response = $this->amoleService->accountLock($customer_id,$account->account_number);
+
+        return response()->json(['session_continue'=>0,'response'=>$response]);
+    }
+
+    public function otpVerify(Request $request){
+        $response = $this->amoleService->otpVerify($request->msisdn,$request->otp);
+        return $response;
+    }
+
+    public function customerCall(Request $request){
+
+        $action = $request->action ?? 'help';
+        if($action=='resetpin'){
+            $reason = "Customer needs help with USSD PIN";
+        }
+        else{
+            $reason="Customer needs help with USSD application";
+        }
+        $response = $this->amoleService->customerCall($request->msisdn,$reason);
+        return  response()->json(['session_continue'=>0,'response'=>$response['Message']]);
+    }
+
+    public function changePIN(Request $request){
+        $response = $this->amoleService->changePIN($request->msisdn,$request->pin,$request->new_pin,$request->cnew_pin);
+        return  response()->json(['session_continue'=>0,'response'=>$response['PINStatus']]);
+    }
+
+    public function languageSet(Request $request){
+        $language=[
+            1=>'AM',
+            2=>'OR',
+            3=>'TG',
+            4=>'EN'
+        ];
+        $new_lang=$language[$request->language];
+        $response = $this->amoleService->languageSet($request->msisdn,$new_lang);
+
+        Customer::where('mobile_tel',$request->msisdn)->update(['language'=>strtolower($new_lang)]);
+        App::setLocale(strtolower($new_lang));
+        return  response()->json(['session_continue'=>0,'response'=>$response['Status']]);
+    }
+
+    public function agentDeviceInfo(Request $request){
+        $agent =  $this->amoleService->agentDeviceInfo($request->msisdn);
+        return $agent;
+    }
+
+    public function agentLogin(Request $request){
+
+        $agent = Agent::where('sim_card_number',$request->msisdn)->first();
+        if(isset($agent->id)){
+            if(Hash::check($request->pin,$agent->agent_pin)){
+                return response()->json(['session_continue'=>0,'response'=>__('ussd.login_success'),'goto'=>env('AGENT_MENU')]);
+            }
+            else{
+                return   response()->json(['session_continue'=>0,'response'=>__('ussd.invalid_pin')]);
+            }
+        }
+        else{
+            return   response()->json(['session_continue'=>0,'response'=>__('ussd.invalid_agent')]);
+        }
+    }
+
+    public function sendOTP(Request $request){
+         $otp = $this->amoleService->OTPSend($request->msisdn);
+         if(isset($otp['OTP'])){
+              return   response()->json(['session_continue'=>0,'response'=>__('ussd.otp_success',['otp'=>$otp['OTP']])]);
+         }
+        return   response()->json(['session_continue'=>0,'response'=>__('ussd.otp_fail')]);
+    }
+
+    public function pinSet(Request $request){
+        return $this->amoleService->pinSet($request->msisdn,$request->pin);
+    }
+
+
+}
+

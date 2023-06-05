@@ -1,0 +1,199 @@
+id,code ,level,text,action,param1,param2,param3,session_continue
+1,859,1,OroDigital Menu|1. Airtime|2. Pay Merchant|3. Pay Bills|4. Tickets/Fees|5. Wallet transfer|6. Request OTP|7. Others...,set_data,is_agent,0,,1
+2,859,1.1,Who are you buying airtime for?|1. Self|2. Someone Else,set_data,transaction_type,airtimeTopUp,,1
+3,859,1.1.1,Please enter the amount you want to buy,get_data,amount,,,1
+4,859,1.1.1.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+5,859,1.1.1.X.X,XXRESPONSEXX,submit,/airtimeTopUp,,,1
+6,859,1.1.1.X.X.X,XXRESPONSEXX,get_submit,confirm,/airtimeTopUp,,0
+7,859,1.1.2,Please select Airtime Providers|XXRESPONSEXX,get_submit,provider,/airtimeProviders,,1
+8,859,1.1.2.X,Please enter the amount you want to buy,get_data,amount,,,1
+9,859,1.1.2.X.X,Enter Mobile number of  recipient.,get_data,destination_account,,,1
+10,859,1.1.2.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+11,859,1.1.2.X.X.X.X,XXRESPONSEXX,submit,/airtimeTopUp,,,1
+12,859,1.1.2.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/airtimeTopUp,,0
+13,859,1.2,How much would you like to pay?,get_data,amount,,,1
+14,859,1.2.X,Enter Merchant Till or Owner Mobile,get_data,merchant_id,,,1
+15,859,1.2.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+16,859,1.2.X.X.X,XXRESPONSEXX,submit,/payMerchant,,,1
+17,859,1.2.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/payMerchant,,0
+18,859,1.3,1. DStv|2. CANAL+|3. Ethiopian Airlines|4. WebSprix. |0. Back,set_data,transaction_type,payBills,,1
+19,859,1.3.1,1. Pay Current Bill|2. Change Package|3. Pay Specific Amount|4. Pay for Box Office|5. Pay for PVR|0. Back,set_data,transaction_type,dstv,,1
+20,859,1.3.1.1,Enter account number,get_data,card_number,,,1
+21,859,1.3.1.1.X,How many months do you wish to pay for?,get_data,quantity,,,1
+22,859,1.3.1.1.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+23,859,1.3.1.1.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=current_bill,,,1
+24,859,1.3.1.1.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=current_bill,,0
+25,859,1.3.1.2,1. DStv Gojo|2. DStv Beteseb|3. DStv Meda|4. DStv Meda +Extra View|5. DStv Meda Plus|6. DStv Meda Plus +Extra View|7. Premium|00. Next|0. Back,get_data,product_code,,,1
+26,859,1.3.1.2.X,Enter account number,get_data,card_number,,,1
+27,859,1.3.1.2.X.X,How many months do you wish to pay for?,get_data,quantity,,,1
+28,859,1.3.1.2.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+29,859,1.3.1.2.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
+30,859,1.3.1.2.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
+31,859,1.3.1.2.00,8. Premium + Extra View|9. Asia|10. Asia Addon|11. Premium + Asia|12. French Addon (15 Channels)|13. French Addon (7 Channels)|00. Next|0. Back,get_data,product_code,,,1
+32,859,1.3.1.2.00.X,Enter account number,get_data,card_number,,,1
+33,859,1.3.1.2.00.X.X,How many months do you wish to pay for?,get_data,quantity,,,1
+34,859,1.3.1.2.00.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+35,859,1.3.1.2.00.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
+36,859,1.3.1.2.00.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
+37,859,1.3.1.2.00.00,14. DStv GreatWall|0. Back,get_data,product_code,,,1
+38,859,1.3.1.2.00.00.X,Enter account number,get_data,card_number,,,1
+39,859,1.3.1.2.00.00.X.X,How many months do you wish to pay for?,get_data,quantity,,,1
+40,859,1.3.1.2.00.00.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+41,859,1.3.1.2.00.00.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
+42,859,1.3.1.2.00.00.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
+43,859,1.3.1.3,Enter account number,get_data,card_number,,,1
+44,859,1.3.1.3.X,Enter the amount you wish to pay.,get_data,amount,,,1
+45,859,1.3.1.3.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+46,859,1.3.1.3.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=specific_amount,,,1
+47,859,1.3.1.3.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=specific_amount,,0
+48,859,1.3.1.4,Enter account number,get_data,card_number,,,1
+49,859,1.3.1.4.X,How many months do you wish to pay for?,get_data,quantity,,,1
+50,859,1.3.1.4.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+51,859,1.3.1.4.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=BOX,,,1
+52,859,1.3.1.4.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=BOX,,0
+53,859,1.3.1.5,Enter account number,get_data,card_number,,,1
+54,859,1.3.1.5.X,How many months do you wish to pay for?,get_data,quantity,,,1
+55,859,1.3.1.5.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+56,859,1.3.1.5.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=PVR,,,1
+57,859,1.3.1.5.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=PVR,,0
+58,859,1.3.2,Enter Renewal number,get_data,renewal_number,,,1
+59,859,1.3.2.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+60,859,1.3.2.X.X,XXRESPONSEXX,submit,/canalPayment,,,1
+61,859,1.3.2.X.X.X,XXRESPONSEXX,get_submit,confirm,/canalPayment,,0
+62,859,1.3.3,Enter PNR Reservation number,get_data,pnr,,,1
+63,859,1.3.3.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+64,859,1.3.3.X.X,XXRESPONSEXX,submit,/etairPayment,,,1
+65,859,1.3.3.X.X.X,XXRESPONSEXX,get_submit,confirm,/etairPayment,,0
+66,859,1.3.4,Enter Mobile Number or Client ID,get_data,client_id,,,1
+67,859,1.3.4.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+68,859,1.3.4.X.X,XXRESPONSEXX,submit,/websprixPayment,,,1
+69,859,1.3.4.X.X.X,XXRESPONSEXX,get_submit,confirm,/websprixPayment,,0
+70,859,1.4,XXRESPONSEXX,get_submit,content_type,/contentGetTypes,,1
+71,859,1.4.X,XXRESPONSEXX,get_submit,content_category,/contentGetCat,,1
+72,859,1.4.X.X,XXRESPONSEXX,get_submit,content_item,/contentGetItems,,1
+73,859,1.4.X.X.X,Enter the quantity you want to buy.,get_data,quantity,,,1
+74,859,1.4.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+75,859,1.4.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
+76,859,1.4.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
+77,859,1.5,How much would you like to send?,get_data,amount,,,1
+78,859,1.5.X,Enter Mobile number of  recipient.,get_data,destination_account,,,1
+79,859,1.5.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
+80,859,1.5.X.X.X,XXRESPONSEXX,submit,/sendAmole,,,1
+81,859,1.5.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/sendAmole,,0
+82,859,1.6,XXRESPONSEXX,submit,/sendOTP,,,0
+83,859,1.7,1. My Accounts|2. Transfer Funds|3. Lock/Unlock|4. Manage PIN|5. Get Help|6. Change language,set_data,transaction_type,myAmole,,1
+84,859,1.7.1,XXRESPONSEXX,submit,/getAccounts,,,1
+85,859,1.7.1.X,XXRESPONSEXX,get_submit,account,/accountBalance,,0
+86,859,1.7.2,Select Source account|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
+87,859,1.7.2.X,Select Destination Account|XXRESPONSEXX,get_submit,destination_account,/getAccounts,,1
+88,859,1.7.2.X.X,Enter amount,get_data,amount,,,1
+89,859,1.7.2.X.X.X,XXRESPONSEXX,submit,/transferFunds,,,1
+90,859,1.7.2.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/transferFunds,,0
+91,859,1.7.3,1. Lock| 2. Unlock|0. Back,get_data,account_action,,,1
+92,859,1.7.3.1,XXRESPONSEXX,get_submit,account,/getAccounts,,1
+93,859,1.7.3.1.X,XXRESPONSEXX,submit,/lockAccount,,,0
+94,859,1.7.3.2,XXRESPONSEXX,get_submit,account,/getAccounts,,1
+95,859,1.7.3.2.X,Enter PIN,get_data,pin,,,1
+96,859,1.7.3.2.X.X,XXRESPONSEXX,submit,/unLockAccount,,,0
+97,859,1.7.4,1. Reset PIN|2. Change PIN|0. Back,set_data,transaction_type,manage_pin,,1
+98,859,1.7.4.1,XXRESPONSEXX,submit,/help?action=resetpin,,,0
+99,859,1.7.4.2,Enter Old PIN,get_data,pin,,,1
+100,859,1.7.4.2.X,Enter New PIN,get_data,new_pin,,,1
+101,859,1.7.4.2.X.X,Confirm New PIN,get_data,cnew_pin,,,1
+102,859,1.7.4.2.X.X.X,XXRESPONSEXX,submit,/changePIN,,,0
+103,859,1.7.5,XXRESPONSEXX,submit,/help,,,0
+104,859,1.7.6,Language Preference|1. Amharic|2. Afaan Oromo|3. Tigrinya|4. English,get_data,language,,,1
+105,859,1.7.6.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
+106,859,2,Welcome to OroDigital.|Please create a PIN.,get_data,pin,,,1
+107,859,2.X,Please enter PIN again to verify.,get_data,cpin,,,1
+108,859,2.X.X,XXRESPONSEXX,submit,/registerExisting,,,1
+109,859,3,Language Preference|1. Amharic|2. Afaan Oromo|3. Tigrinya|4. English,get_data,language,,,1
+110,859,3.X,Gender |1. Male|2. Female,get_data,gender,,,1
+111,859,3.X.X,Date of birth(YYYYMMDD),get_data,dob,,,1
+112,859,3.X.X.X,Firstname,get_data,first_name,,,1
+113,859,3.X.X.X.X,Father's name/Surname,get_data,surname,,,1
+114,859,3.X.X.X.X.X,City,get_data,city,,,1
+115,859,3.X.X.X.X.X.X,Email,get_data,email,,,1
+116,859,3.X.X.X.X.X.X.X,XXRESPONSEXX,submit,/registerNew,,,0
+117,859,4,OroDigital Menu|1. Cash-In|2. Cash-Out|3. Airtime|4. Pay Bills|5. Tickets/Fees|6. Others...,set_data,is_agent,1,,1
+118,859,4.1,Enter Customer mobile number.,get_data,destination_account,,,1
+119,859,4.1.X,How much would you like to cashin,get_data,amount,,,1
+120,859,4.1.X.X,XXRESPONSEXX,submit,/makePayment?payment_action=02,,,1
+121,859,4.1.X.X.X,XXRESPONSEXX,get_submit,confirm,/makePayment?payment_action=02,,0
+122,859,4.2,Enter Customer mobile number.,get_data,destination_account,,,1
+123,859,4.2.X,How much would you like to cashout,get_data,amount,,,1
+124,859,4.2.X.X,Enter OTP,get_data,pin,,,1
+125,859,4.2.X.X.X,XXRESPONSEXX,submit,/makePayment?payment_action=05,,,1
+126,859,4.2.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/makePayment?payment_action=05,,0
+127,859,4.3,Please select Airtime Providers|XXRESPONSEXX,get_submit,provider,/airtimeProviders,,1
+128,859,4.3.X,Please enter the amount to be bought,get_data,amount,,,1
+129,859,4.3.X.X,Enter Mobile number of  recipient.,get_data,destination_account,,,1
+130,859,4.3.X.X.X,XXRESPONSEXX,submit,/airtimeTopUp,,,1
+131,859,4.3.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/airtimeTopUp,,0
+132,859,4.4,1. DStv|2. CANAL+|3. Ethiopian Airlines|4. WebSprix. |0. Back,set_data,transaction_type,payBills,,1
+133,859,4.4.1,1. Pay Current Bill|2. Change Package|3. Pay Specific Amount|4. Pay for Box Office|5. Pay for PVR|0. Back,set_data,transaction_type,dstv,,1
+134,859,4.4.1.1,Enter account number,get_data,card_number,,,1
+135,859,4.4.1.1.X,How many months do you wish to pay for?,get_data,quantity,,,1
+136,859,4.4.1.1.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+137,859,4.4.1.1.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=current_bill,,,1
+138,859,4.4.1.1.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=current_bill,,0
+139,859,4.4.1.2,1. DStv Gojo|2. DStv Beteseb|3. DStv Meda|4. DStv Meda +Extra View|5. DStv Meda Plus|6. DStv Meda Plus +Extra View|7. Premium|00. Next|0. Back,get_data,product_code,,,1
+140,859,4.4.1.2.X,Enter account number,get_data,card_number,,,1
+141,859,4.4.1.2.X.X,How many months do you wish to pay for?,get_data,quantity,,,1
+142,859,4.4.1.2.X.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+143,859,4.4.1.2.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
+144,859,4.4.1.2.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
+145,859,4.4.1.2.00,8. Premium + Extra View|9. Asia|10. Asia Addon|11. Premium + Asia|12. French Addon (15 Channels)|13. French Addon (7 Channels)|00. Next|0. Back,get_data,product_code,,,1
+146,859,4.4.1.2.00.X,Enter account number,get_data,card_number,,,1
+147,859,4.4.1.2.00.X.X,How many months do you wish to pay for?,get_data,quantity,,,1
+148,859,4.4.1.2.00.X.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+149,859,4.4.1.2.00.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
+150,859,4.4.1.2.00.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
+151,859,4.4.1.2.00.00,14. DStv GreatWall|0. Back,get_data,product_code,,,1
+152,859,4.4.1.2.00.00.X,Enter account number,get_data,card_number,,,1
+153,859,4.4.1.2.00.00.X.X,How many months do you wish to pay for?,get_data,quantity,,,1
+154,859,4.4.1.2.00.00.X.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+155,859,4.4.1.2.00.00.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
+156,859,4.4.1.2.00.00.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
+157,859,4.4.1.3,Enter account number,get_data,card_number,,,1
+158,859,4.4.1.3.X,Enter the amount you wish to pay.,get_data,amount,,,1
+159,859,4.4.1.3.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+160,859,4.4.1.3.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=specific_amount,,,1
+161,859,4.4.1.3.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=specific_amount,,0
+162,859,4.4.1.4,Enter account number,get_data,card_number,,,1
+163,859,4.4.1.4.X,How many months do you wish to pay for?,get_data,quantity,,,1
+164,859,4.4.1.4.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+165,859,4.4.1.4.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=BOX,,,1
+166,859,4.4.1.4.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=BOX,,0
+167,859,4.4.1.5,Enter account number,get_data,card_number,,,1
+168,859,4.4.1.5.X,How many months do you wish to pay for?,get_data,quantity,,,1
+169,859,4.4.1.5.X.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+170,859,4.4.1.5.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=PVR,,,1
+171,859,4.4.1.5.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=PVR,,0
+172,859,4.4.2,Enter Renewal number,get_data,renewal_number,,,1
+173,859,4.4.2.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+174,859,4.4.2.X.X,XXRESPONSEXX,submit,/canalPayment,,,1
+175,859,4.4.2.X.X.X,XXRESPONSEXX,get_submit,confirm,/canalPayment,,0
+176,859,4.4.3,Enter PNR Reservation number,get_data,pnr,,,1
+177,859,4.4.3.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+178,859,4.4.3.X.X,XXRESPONSEXX,submit,/etairPayment,,,1
+179,859,4.4.3.X.X.X,XXRESPONSEXX,get_submit,confirm,/etairPayment,,0
+180,859,4.4.4,Enter Mobile Number or Client ID,get_data,client_id,,,1
+181,859,4.4.4.X,Please enter customer phone number,get_data,customer_msisdn,,,1
+182,859,4.4.4.X.X,XXRESPONSEXX,submit,/websprixPayment,,,1
+183,859,4.4.4.X.X.X,XXRESPONSEXX,get_submit,confirm,/websprixPayment,,0
+184,859,4.5,XXRESPONSEXX,get_submit,content_type,/contentGetTypes,,1
+185,859,4.5.X,XXRESPONSEXX,get_submit,content_category,/contentGetCat,,1
+186,859,4.5.X.X,XXRESPONSEXX,get_submit,content_item,/contentGetItems,,1
+187,859,4.5.X.X.X,Enter the quantity you want to buy.,get_data,quantity,,,1
+188,859,4.5.X.X.X.X,Enter Customer mobile number.,get_data,destination_account,,,1
+189,859,4.5.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
+190,859,4.5.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
+191,859,4.6,1. Last 5 Trans|2. Change Language|3. Reset PIN|4. Call Me,set_data,transaction_type,myAmole,,1
+192,859,4.6.1,XXRESPONSEXX,get_submit,account,/last5Transastions,,0
+193,859,4.6.2,Language Preference|1. Amharic|2. Oromiifa|3. Tigrinya|4. English,get_data,language,,,1
+194,859,4.6.2.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
+195,859,4.6.3,XXRESPONSEXX,submit,/help?action=resetpin,,,0
+196,859,4.6.4,XXRESPONSEXX,submit,/help,,,0
+197,859,5,Please Enter your Agent PIN below to login to OroDigital USSD Agent,get_data,pin,,,1
+198,859,5.X,XXRESPONSEXX,submit,/agentLogin,,,1
