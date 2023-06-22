@@ -35,4 +35,5 @@ return[
     'cashin_confirm'=>"Cash-In\nAmount: :amount ETB\nAccount: :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'cashout_confirm'=>"Cash-Out\nAmount: :amount ETB\nAccount: :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'cashinout_success'=>"Success!\n:type\nAccount: :recipient\nAmount: :amount\nRefNo: :ref_num",
+    'comming_soon'=>"This service is comming soon!Thank you for using ".env('APP_NAME')
     ];

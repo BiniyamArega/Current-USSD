@@ -66,6 +66,8 @@ Route::post('sendOTP',[\App\Http\Controllers\AmoleController::class,'sendOTP']);
 Route::post('makePayment',[\App\Http\Controllers\AmoleController::class,'makePayment']);
 Route::post('agentLogin',[\App\Http\Controllers\AmoleController::class,'agentLogin']);
 Route::post('pinSet',[\App\Http\Controllers\AmoleController::class,'pinSet']);
+Route::post('walletProvder',[\App\Http\Controllers\AmoleController::class,'walletProvder']);
+Route::post('destinationBank',[\App\Http\Controllers\AmoleController::class,'destinationBank']);
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();

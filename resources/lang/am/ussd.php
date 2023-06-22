@@ -35,4 +35,5 @@ return[
     'cashin_confirm'=>"ገቢ-ገንዘብ\nመጠን፡ :amount ብር\nአካውንት: :recipient\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'cashout_confirm'=>"ወጪ-ገንዘብ\nመጠን፡ :amount ብር\nአካውንት: :recipient\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'cashinout_success'=>"ተሳክቷል!\n:type\nአካውንት: :recipient\nመጠን፡ :amount\nማጣቀሻ ቁጥር፡ :ref_num",
+    'comming_soon'=>"ይህ አገልግሎት በቅርቡ ይመጣል! ".env('APP_NAME')." ስለተጠቀሙ እናመሰግናለን።"
 ];

@@ -101,7 +101,7 @@ class AmoleService
         if ($merchant) {
             $this->data['BODY_ServiceRequest'] = "<Service>AccountGetAll</Service><KeyValue></KeyValue><MerchantKey>$account_id</MerchantKey>";
         } else {
-            $this->data['BODY_ServiceRequest'] = "<Service>AccountGetAll</Service><KeyValue>$account_id</KeyValue><MerchantKey></MerchantKey>";
+            $this->data['BODY_ServiceRequest'] = "<Service>AccountGetAll</Service><KeyValue>$account_id</KeyValue><MerchantKey></MerchantKey><IncludeCBS>Yes</IncludeCBS>";
         }
 
         $account_array = $this->callAmole($this->data)['BODY_ServiceResponse']['Accounts'];

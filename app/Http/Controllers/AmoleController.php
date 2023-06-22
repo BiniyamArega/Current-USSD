@@ -234,7 +234,11 @@ class AmoleController extends Controller
         if($request->confirm!=env('CONFIRM_DIGIT')){
             return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
         }
-        $sender = UssdMenu::formatMSISDN($request->msisdn);
+        if(isset($request->payment_option)){
+            $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+        }
+        // $sender = UssdMenu::formatMSISDN($request->msisdn);
+        $sender = $customer_account->account_number;
         $recipient = UssdMenu::formatMSISDN($request->destination_account);
         try {
             $transfer = $this->amoleService->transferP2P($sender, $request->pin, $recipient, $request->amount);
@@ -249,6 +253,14 @@ class AmoleController extends Controller
             return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
         }
 
+    }
+
+    public function walletProvder(Request $request){
+        return  response()->json(['session_continue'=>0,'response'=>__('ussd.comming_soon')]);
+    }
+
+    public function destinationBank(Request $request){
+        return  response()->json(['session_continue'=>0,'response'=>__('ussd.comming_soon')]);
     }
 
     public function makePayment(Request $request){
@@ -316,35 +328,38 @@ class AmoleController extends Controller
         if($request->confirm!=env('CONFIRM_DIGIT')){
             return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
         }
+        if(isset($request->payment_option)){
+            $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+        }
 
-            try {
+        try {
 
-                if($request->merchant_id=='KIDAMEMART'){
-                    $response = $this->amolePay->payMerchant(
-                        $request->msisdn,
-                        $request->amount,
-                        $request->merchant_id,
-                        $request->pin,
-                        __FUNCTION__,
-                        'KIDAMEMART',
-                        'KIDAMEMART'
-                    );
-                }
-                else{
-                    $response = $this->amolePay->payMerchant(
-                        $request->is_agent==1?"CASH$request->customer_msisdn":$request->msisdn,
-                        $request->amount,
-                        $request->merchant_id,
-                        $request->pin,
-                        __FUNCTION__,
-                    );
-                }
-
-                return response()->json(['session_continue' => 0, 'response' => __('ussd.merchant_success',['amount'=>$request->amount,'merchant_id'=>$request->merchant_id,'ref_num'=>$response->hdrReferenceNumber])]);
+            if($request->merchant_id=='KIDAMEMART'){
+                $response = $this->amolePay->payMerchant(
+                    $request->msisdn,
+                    $request->amount,
+                    $request->merchant_id,
+                    $request->pin,
+                    __FUNCTION__,
+                    'KIDAMEMART',
+                    'KIDAMEMART'
+                );
             }
-            catch (\Exception $e){
-                return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
+            else{
+                $response = $this->amolePay->payMerchant(
+                    $request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,
+                    $request->amount,
+                    $request->merchant_id,
+                    $request->pin,
+                    __FUNCTION__,
+                );
             }
+
+            return response()->json(['session_continue' => 0, 'response' => __('ussd.merchant_success',['amount'=>$request->amount,'merchant_id'=>$request->merchant_id,'ref_num'=>$response->hdrReferenceNumber])]);
+        }
+        catch (\Exception $e){
+            return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
+        }
 
     }
 
@@ -465,9 +480,12 @@ class AmoleController extends Controller
             if(isset($request->provider)){
                 $provider = AirtimeProvider::where('id',$request->provider)->firstOrFail();
             }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            }
             $vendor_account = $provider->vendor_account??'ETC';
             $response = $this->amolePay->airtimeTopUp(
-                $request->is_agent==1?"CASH$request->customer_msisdn":$request->msisdn,
+                $request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,
                 $amount,
                 $add_info,
                 $request->pin,
@@ -670,11 +688,13 @@ class AmoleController extends Controller
             return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
         }
 
-
+        if(isset($request->payment_option)){
+            $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+        }
 
         try{
             
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->destination_account":$msisdn,$amount,$request->is_agent==0 ? $request->pin:null,$additional_info);
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->destination_account":$customer_account->account_number,$amount,$request->is_agent==0 ? $request->pin:null,$additional_info);
             $response=__('ussd.ticket_success',['item'=>$item->name,'category'=>$category->name,'amount'=>$amount,'ref_num'=>$response->hdrReferenceNumber]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);
         }
@@ -843,8 +863,11 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            }
 
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,number_format($totalCost),$request->is_agent==0 ? $request->pin:null,$additional_info);
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,number_format($totalCost),$request->is_agent==0 ? $request->pin:null,$additional_info);
             $response=__('ussd.dstv_success',['name'=>$customer_name,'item'=>$package,'amount'=>$totalCost,'ref_num'=>$response->hdrReferenceNumber]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);
         }
@@ -905,7 +928,10 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,number_format($total_payment),$request->is_agent==0 ? $request->pin:null,$additional_info);
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,number_format($total_payment),$request->is_agent==0 ? $request->pin:null,$additional_info);
 
             $response=__('ussd.canal_success',['package'=>$package,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);
@@ -966,7 +992,10 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
             $response=__('ussd.etair_success',['pnr'=>$pnr,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);
@@ -1021,11 +1050,14 @@ class AmoleController extends Controller
 
 	    try{
 		    if($request->is_agent==1){
-                    $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
-                    $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
-                    $request->pin=null;
-                }
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$msisdn,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
             $response=__('ussd.websprix_success',['client_id'=>$client_id,'amount'=>$response->bodyAmount,'ref_num'=>$response->hdrReferenceNumber]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);
