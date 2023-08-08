@@ -202,7 +202,7 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 201,859,4.3.X.X,Enter Mobile Number of  recipient.,get_data,destination_account,,,1
 202,859,4.3.X.X.X,XXRESPONSEXX,submit,/airtimeTopUp,,,1
 203,859,4.3.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/airtimeTopUp,,0
-204,859,4.4,1. DStv|2. CANAL+|3. Ethiopian Airlines|4. WebSprix. |0. Back,set_data,transaction_type,payBills,,1
+204,859,4.4,1. DStv|2. CANAL+|3. ETHSwitch Bills|4. WebSprix |5. WeBirr |00. Next |0. Back ,set_data,transaction_type,payBills,,1
 205,859,4.4.1,1. Pay Current Bill|2. Change Package|3. Pay Specific Amount|4. Pay for Box Office|5. Pay for PVR|0. Back,set_data,transaction_type,dstv,,1
 206,859,4.4.1.1,Enter account number,get_data,card_number,,,1
 207,859,4.4.1.1.X,How many months do you wish to pay?,get_data,quantity,,,1
@@ -246,26 +246,56 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 245,859,4.4.2.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
 246,859,4.4.2.X.X,XXRESPONSEXX,submit,/canalPayment,,,1
 247,859,4.4.2.X.X.X,XXRESPONSEXX,get_submit,confirm,/canalPayment,,0
-248,859,4.4.3,Enter PNR Reservation number,get_data,pnr,,,1
-249,859,4.4.3.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
-250,859,4.4.3.X.X,XXRESPONSEXX,submit,/etairPayment,,,1
-251,859,4.4.3.X.X.X,XXRESPONSEXX,get_submit,confirm,/etairPayment,,0
-252,859,4.4.4,"Enter merchant code, number or owner mobile.",get_data,client_id,,,1
-253,859,4.4.4.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
-254,859,4.4.4.X.X,XXRESPONSEXX,submit,/websprixPayment,,,1
-255,859,4.4.4.X.X.X,XXRESPONSEXX,get_submit,confirm,/websprixPayment,,0
-256,859,4.5,XXRESPONSEXX,get_submit,content_type,/contentGetTypes,,1
-257,859,4.5.X,XXRESPONSEXX,get_submit,content_category,/contentGetCat,,1
-258,859,4.5.X.X,XXRESPONSEXX,get_submit,content_item,/contentGetItems,,1
-259,859,4.5.X.X.X,Enter the quantity you want to buy.,get_data,quantity,,,1
-260,859,4.5.X.X.X.X,Enter Customer mobile number.,get_data,destination_account,,,1
-261,859,4.5.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
-262,859,4.5.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
-263,859,4.6,1. Last 5 Trans|2. Change Language|3. Reset PIN|4. Call Me,set_data,transaction_type,myAmole,,1
-264,859,4.6.1,XXRESPONSEXX,get_submit,account,/last5Transastions,,0
-265,859,4.6.2,Language Preference|1. Amharic|2. Oromiifa|3. Tigrinya|4. English,get_data,language,,,1
-266,859,4.6.2.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
-267,859,4.6.3,XXRESPONSEXX,submit,/help?action=resetpin,,,0
-268,859,4.6.4,XXRESPONSEXX,submit,/help,,,0
-269,859,5,Please Enter your Agent PIN below to login to OrooDigital USSD Agent.,get_data,pin,,,1
-270,859,5.X,XXRESPONSEXX,submit,/agentLogin,,,1
+248,859,4.4.3,XXRESPONSEXX,get_submit,biller_choice,/ethSwitchBillers,,1
+249,859,4.4.3.X,Enter Bill ID,get_data,bill_id,,,1
+250,859,4.4.3.X.X,XXRESPONSEXX,get_submit,continue_key,/ethSwitchBillLookup,,1
+251,859,4.4.3.X.X.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+252,859,4.4.3.X.X.X.X,XXRESPONSEXX,submit,/ethSwitchPayment,,,1
+253,859,4.4.3.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ethSwitchPayment,,0
+254,859,4.4.4,"Enter merchant code, number or owner mobile.",get_data,client_id,,,1
+255,859,4.4.4.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+256,859,4.4.4.X.X,XXRESPONSEXX,submit,/websprixPayment,,,1
+257,859,4.4.4.X.X.X,XXRESPONSEXX,get_submit,confirm,/websprixPayment,,0
+258,859,4.4.5,Enter Bill ID,get_data,bill_id,,,1
+259,859,4.4.5.X,XXRESPONSEXX,get_submit,continue_key,/weBirrBillLookup,,1
+260,859,4.4.5.X.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+261,859,4.4.5.X.X.X,XXRESPONSEXX,submit,/weBirrPayment,,,1
+262,859,4.4.5.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/weBirrPayment,,0
+263,859,4.4.00,6. Uni-Cash|7. Derash|8. Guzo Go|9. Liyu Bus |0. Back ,set_data,transaction_type,payBills,,1
+264,859,4.4.00.6,XXRESPONSEXX,get_submit,enterprise_choice,/uniCashEnterprises,,1
+265,859,4.4.00.6.X,Enter Payment Reference ID,get_data,ref_id,,,1
+266,859,4.4.00.6.X.X,XXRESPONSEXX,get_submit,continue_key,/uniCashBillLookup,,1
+267,859,4.4.00.6.X.X.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+268,859,4.4.00.6.X.X.X.X,XXRESPONSEXX,submit,/uniCashPayment,,,1
+269,859,4.4.00.6.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/uniCashPayment,,0
+270,859,4.4.00.7,XXRESPONSEXX,get_submit,biller_choice,/derashBillers,,1
+271,859,4.4.00.7.X,Enter Bill ID,get_data,bill_id,,,1
+272,859,4.4.00.7.X.X,XXRESPONSEXX,get_submit,continue_key,/derashBillLookup,,1
+273,859,4.4.00.7.X.X.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+274,859,4.4.00.7.X.X.X.X,XXRESPONSEXX,submit,/derashPayment,,,1
+275,859,4.4.00.7.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/derashPayment,,0
+276,859,4.4.00.8,Enter PNR Reservation Number,get_data,pnr,,,1
+277,859,4.4.00.8.X,XXRESPONSEXX,get_submit,continue_key,/guzoGoBillLookup,,1
+278,859,4.4.00.8.X.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+279,859,4.4.00.8.X.X.X,XXRESPONSEXX,submit,/guzoGoPayment,,,1
+280,859,4.4.00.8.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/guzoGoPayment,,0
+281,859,4.4.00.9,Enter Reference ID ,get_data,ticket_no,,,1
+282,859,4.4.00.9.X,XXRESPONSEXX,get_submit,continue_key,/liyuBusBillLookup,,1
+283,859,4.4.00.9.X.X,Please enter customer phone number.,get_data,customer_msisdn,,,1
+284,859,4.4.00.9.X.X.X,XXRESPONSEXX,submit,/liyuBusPayment,,,1
+285,859,4.4.00.9.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/liyuBusPayment,,0
+286,859,4.5,XXRESPONSEXX,get_submit,content_type,/contentGetTypes,,1
+287,859,4.5.X,XXRESPONSEXX,get_submit,content_category,/contentGetCat,,1
+288,859,4.5.X.X,XXRESPONSEXX,get_submit,content_item,/contentGetItems,,1
+289,859,4.5.X.X.X,Enter the quantity you want to buy.,get_data,quantity,,,1
+290,859,4.5.X.X.X.X,Enter Customer mobile number.,get_data,destination_account,,,1
+291,859,4.5.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
+292,859,4.5.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
+293,859,4.6,1. Last 5 Trans|2. Change Language|3. Reset PIN|4. Call Me,set_data,transaction_type,myAmole,,1
+294,859,4.6.1,XXRESPONSEXX,get_submit,account,/last5Transastions,,0
+295,859,4.6.2,Language Preference|1. Amharic|2. Oromiifa|3. Tigrinya|4. English,get_data,language,,,1
+296,859,4.6.2.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
+297,859,4.6.3,XXRESPONSEXX,submit,/help?action=resetpin,,,0
+298,859,4.6.4,XXRESPONSEXX,submit,/help,,,0
+299,859,5,Please Enter your Agent PIN below to login to OrooDigital USSD Agent.,get_data,pin,,,1
+300,859,5.X,XXRESPONSEXX,submit,/agentLogin,,,1

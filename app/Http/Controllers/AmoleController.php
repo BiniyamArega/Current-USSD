@@ -979,10 +979,19 @@ class AmoleController extends Controller
     }
 
     public function ethSwitchBillLookup(Request $request){
-        $biller = VendorEBiller::where('id',$request->biller_choice)->firstOrFail();
-        $bill = $this->amoleService->ethSwitchLookup($biller->biller_id,$request->bill_id);
-        $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line5']."|".$bill['Line8']."|"."1. Coninue | 2. Cancel";
-        return response()->json(['session_continue' => 1, 'response' => $response]);
+        try{
+            $biller = VendorEBiller::where('id',$request->biller_choice)->firstOrFail();
+            $bill = $this->amoleService->ethSwitchLookup($biller->biller_id,$request->bill_id);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line5']."|".$bill['Line8']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
     }
 
     public function ethSwitchPayment(Request $request){
@@ -1006,7 +1015,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_ethswitch',['bill_id'=>$bill_id,'business_name'=>$business_name,'amount'=>$total_payment]);
+            $message = __('ussd.confirm_ethswitch',['bill_id'=>$bill_id,'amount'=>$total_payment]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1035,10 +1044,18 @@ class AmoleController extends Controller
     }
 
     public function weBirrBillLookup(Request $request){
-        $bill = $this->amoleService->weBirrLookup($request->bill_id);
-        $response = $bill['Line2']."|".$bill['Line3']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
-
-        return response()->json(['session_continue' => 1, 'response' => $response]);
+        try{
+            $bill = $this->amoleService->weBirrLookup($request->bill_id);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line2']."|".$bill['Line3']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
     }
 
     public function weBirrPayment(Request $request){
@@ -1061,7 +1078,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_webirr',['bill_id'=>$bill_id,'merchant'=>$merchant,'amount'=>$total_payment]);
+            $message = __('ussd.confirm_webirr',['bill_id'=>$bill_id,'amount'=>$total_payment]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1116,10 +1133,19 @@ class AmoleController extends Controller
     }
 
     public function uniCashBillLookup(Request $request){
-        $enterp = VendorEnterprise::where('id',$request->enterprise_choice)->firstOrFail();
-        $bill = $this->amoleService->uniCashLookup($enterp->enterprise_code,$request->ref_id);
-        $response = $bill['Line1']."|".$bill['Line3']."|".$bill['Line5']."|".$bill['Line7']."|".$bill['Line10']."|"."1. Coninue | 2. Cancel";
-        return response()->json(['session_continue' => 1, 'response' => $response]);
+        try{
+            $enterp = VendorEnterprise::where('id',$request->enterprise_choice)->firstOrFail();
+            $bill = $this->amoleService->uniCashLookup($enterp->enterprise_code,$request->ref_id);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line1']."|".$bill['Line3']."|".$bill['Line5']."|".$bill['Line7']."|".$bill['Line10']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
     }
 
     public function uniCashPayment(Request $request){
@@ -1145,7 +1171,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_unicash',['ref_id'=>$ref_id,'enterprise'=>$enterprise,'date'=>$date,'amount'=>$total_payment]);
+            $message = __('ussd.confirm_unicash',['ref_id'=>$ref_id,'amount'=>$total_payment]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1163,6 +1189,7 @@ class AmoleController extends Controller
             if(isset($request->payment_option)){
                 $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
             }
+            logger($customer_account);
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
             $response=__('ussd.unicash_success',['ref_id'=>$ref_id,'date'=>$date,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
@@ -1207,10 +1234,19 @@ class AmoleController extends Controller
     }
 
     public function derashBillLookup(Request $request){
-        $biller = VendorDBiller::where('id',$request->biller_choice)->firstOrFail();
-        $bill = $this->amoleService->derashLookup($biller->biller_id,$request->bill_id);
-        $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line5']."|".$bill['Line6']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
-        return response()->json(['session_continue' => 1, 'response' => $response]);
+        try{
+            $biller = VendorDBiller::where('id',$request->biller_choice)->firstOrFail();
+            $bill = $this->amoleService->derashLookup($biller->biller_id,$request->bill_id);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line5']."|".$bill['Line6']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
     }
 
     public function derashPayment(Request $request){
@@ -1236,7 +1272,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_derash',['bill_id'=>$bill_id,'customer_id'=>$customer_id,'date'=>$date,'amount'=>$total_payment]);
+            $message = __('ussd.confirm_derash',['bill_id'=>$bill_id,'amount'=>$total_payment]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1265,9 +1301,18 @@ class AmoleController extends Controller
     }
 
     public function guzoGoBillLookup(Request $request){
-        $bill = $this->amoleService->guzoGoLookup($request->pnr);
-        $response = $bill['Line1']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
-        return response()->json(['session_continue' => 1, 'response' => $response]);
+        try{
+            $bill = $this->amoleService->guzoGoLookup($request->pnr);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line1']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
     }
 
     public function guzoGoPayment(Request $request){
@@ -1290,7 +1335,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_guzogo',['pnr'=>$pnr,'date'=>$date,'amount'=>$total_payment]);
+            $message = __('ussd.confirm_guzogo',['pnr'=>$pnr,'amount'=>$total_payment]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1319,9 +1364,18 @@ class AmoleController extends Controller
     }
 
     public function liyuBusBillLookup(Request $request){
-        $bill = $this->amoleService->liyuBusLookup($request->ticket_no);
-        $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line3']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line10']."|"."1. Coninue | 2. Cancel";
-        return response()->json(['session_continue' => 1, 'response' => $response]);
+        try{
+            $bill = $this->amoleService->liyuBusLookup($request->ticket_no);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line3']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line10']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
     }
 
     public function liyuBusPayment(Request $request){
@@ -1345,7 +1399,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_liyubus',['ticket_no'=>$ticket_no,'route'=>$route,'date'=>$date,'amount'=>$total_payment]);
+            $message = __('ussd.confirm_liyubus',['ticket_no'=>$ticket_no,'amount'=>$total_payment]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1371,70 +1425,6 @@ class AmoleController extends Controller
         catch(Exception $ex){
             return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
         }
-    }
-
-    public function etairBillLookup(Request $request){
-        $additional_info=[
-            'BODY_AdditionalInfo1'=>Vendor::ETAIR,
-            'BODY_AdditionalInfo2'=>$request->pnr,//etair renewal number
-        ];
-        $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
-        $message = __('ussd.confirm_etair',['pnr'=>$request->pnr,'amount'=>number_format($bill->bodyAmount,2)]);
-        return response()->json(['session_continue'=>1,'response'=>$message]);
-        return [$bill];
-
-    }
-
-    public function etairPayment(Request $request){
-
-        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
-        $pnr = $request->pnr;
-        $additional_info=[
-            'BODY_AdditionalInfo1'=>Vendor::ETAIR,
-            'BODY_AdditionalInfo2'=>$pnr,//etair renewal number
-        ];
-
-
-        try{
-
-            $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
-
-            $total_payment = number_format($bill->bodyAmount,2);
-
-
-        }
-        catch(\Exception $ex){
-            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
-        }
-
-        if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_etair',['pnr'=>$pnr,'amount'=>$total_payment]);
-            return response()->json(['session_continue'=>1,'response'=>$message]);
-        }
-
-        if($request->confirm!=env('CONFIRM_DIGIT')){
-            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
-        }
-
-
-        try{
-            if($request->is_agent==1){
-                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
-                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
-                $request->pin=null;
-            }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
-            }
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
-
-            $response=__('ussd.etair_success',['pnr'=>$pnr,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
-            return  response()->json(['session_continue'=>0,'response'=>$response]);
-        }
-        catch(Exception $ex){
-            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
-        }
-
     }
 
     public function websprixBillLookup(Request $request){

@@ -245,7 +245,7 @@ class AmoleService
     }
 
     public function uniCashLookup($enterp_code,$bill_id){
-        $this->data['BODY_ServiceRequest'] = "<Service>UniCashBillLookup</Service><EnterpriseCode>$enterp_code</EnterpriseCode><SearchValue>$bill_id</SearchValue>>";
+        $this->data['BODY_ServiceRequest'] = "<Service>UniCashBillLookup</Service><EnterpriseCode>$enterp_code</EnterpriseCode><SearchValue>$bill_id</SearchValue>";
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
     }
 
