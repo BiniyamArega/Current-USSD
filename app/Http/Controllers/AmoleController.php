@@ -16,8 +16,11 @@ use Robin001\LaravelAmole\AmoleService;
 use Robin001\LaravelAmole\Models\Account;
 use Robin001\LaravelAmole\Models\AirtimeDenomination;
 use Robin001\LaravelAmole\Models\AirtimeProvider;
-use Robin001\LaravelAmole\Models\Biller;
-use Robin001\LaravelAmole\Models\BillerItem;
+use Robin001\LaravelAmole\Models\Vendor;
+use Robin001\LaravelAmole\Models\VendorItem;
+use Robin001\LaravelAmole\Models\VendorDBiller;
+use Robin001\LaravelAmole\Models\VendorEBiller;
+use Robin001\LaravelAmole\Models\VendorEnterprise;
 use Robin001\LaravelAmole\Models\ContentCategory;
 use Robin001\LaravelAmole\Models\ContentItem;
 use Robin001\LaravelAmole\Models\ContentType;
@@ -118,6 +121,10 @@ class AmoleController extends Controller
     }
 
     public function getAccounts(Request $request){
+
+        if($request->continue_key == env('CANCEL_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
         
         $accounts = "";
         $account_id = "";
@@ -224,7 +231,7 @@ class AmoleController extends Controller
         }
     }
 
-    public function sendAmole(Request $request){
+    public function walletTransfer(Request $request){
 
         if(!isset($request->confirm)){//display confirmation message
             $message = __('ussd.confirm_send',['amount'=>$request->amount,'recipient'=>$request->destination_account]);
@@ -234,11 +241,8 @@ class AmoleController extends Controller
         if($request->confirm!=env('CONFIRM_DIGIT')){
             return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
         }
-        if(isset($request->payment_option)){
-            $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
-        }
-        // $sender = UssdMenu::formatMSISDN($request->msisdn);
-        $sender = $customer_account->account_number;
+
+        $sender = UssdMenu::formatMSISDN($request->msisdn);
         $recipient = UssdMenu::formatMSISDN($request->destination_account);
         try {
             $transfer = $this->amoleService->transferP2P($sender, $request->pin, $recipient, $request->amount);
@@ -724,7 +728,7 @@ class AmoleController extends Controller
     public function billServiceFee(Request $request){
 
         $customer_id = $request->msisdn;
-        $vendor = $request->biller_id;
+        $vendor = $request->vender_code;
         $response = $this->amoleService->billServiceFee($vendor);
         return $response;
         return response()->json(['session_continue'=>0,'response'=>$response]);
@@ -733,25 +737,25 @@ class AmoleController extends Controller
     public function billLookUp(Request $request){
 
         $customer_id = $request->msisdn;
-        $biller_id = $request->biller_id;
+        $vender_code = $request->vender_code;
         $account = $request->account_number;
         $product_code = $request->product_code;
-        $response = $this->amoleService->billLookup($biller_id,$account,$product_code);
+        $response = $this->amoleService->billLookup($vender_code,$account,$product_code);
         return $response;
         return response()->json(['session_continue'=>0,'response'=>$response]);
     }
 
     public function dstvCatalog(){
         $catalog =  $this->amoleService->dstvCatalog()['DStvCatalog'];
-        $biller = Biller::where('biller_id',Biller::DSTV)->first();
-        $items = BillerItem::where('biller_id',$biller->id)->get();
+        $vendor = Vendor::where('vender_code',Vendor::DSTV)->first();
+        $items = VendorItem::where('vender_code',$vendor->id)->get();
         //return ['catalog'=>count($catalog),'items'=>count($items)];
         if(count($catalog)!=count($items)){
-            BillerItem::where('biller_id',$biller->id)->delete();
+            VendorItem::where('vender_code',$vendor->id)->delete();
             $display_order=1;
             foreach($catalog as $product){
-                BillerItem::create([
-                    'biller_id'=>$biller->id,
+                VendorItem::create([
+                    'vender_code'=>$vendor->id,
                     'display_order'=>$display_order,
                     'name'=>$product['Product'],
                     'code'=>$product['ProductCode'],
@@ -762,13 +766,13 @@ class AmoleController extends Controller
                 $display_order++;
             }
         }
-      // return BillerItem::where('biller_id',$biller->id)->orderBy('display_order','asc')->get();
+      // return VendorItem::where('vender_code',$vendor->id)->orderBy('display_order','asc')->get();
     }
 
     public function dstvBillLookup(Request $request){
         $catalog_update = $this->dstvCatalog();
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::DSTV,
+            'BODY_AdditionalInfo1'=>Vendor::DSTV,
             'BODY_VendorAccount'=>$request->card_number,//dstv account number
         ];
         $additional_info['BODY_AdditionalInfo2']=$request->product;
@@ -786,17 +790,17 @@ class AmoleController extends Controller
         $card_number = $request->card_number;
         $quantity = $request->quantity ??1;
         $amount = number_format($request->amount??0,2);
-        $biller = Biller::where('biller_id',Biller::DSTV)->first();
+        $vendor = Vendor::where('vender_code',Vendor::DSTV)->first();
 
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::DSTV,
+            'BODY_AdditionalInfo1'=>Vendor::DSTV,
             'BODY_VendorAccount'=>$card_number,//dstv account number
         ];
 
 
-    try{
+        try{
            //$this->dstvCatalog();//update the dstv catalog in the db
-            //$fee = number_format($this->amoleService->billServiceFee(Biller::DSTV)['ServiceFee'],2);
+            //$fee = number_format($this->amoleService->billServiceFee(Vendor::DSTV)['ServiceFee'],2);
             $bill = $this->amoleService->dstvBillLookUp($card_number);
             $fee = number_format($bill['ServiceFee'],2);
             $customer_name = $bill['Line1']."(".$card_number.")";
@@ -809,7 +813,7 @@ class AmoleController extends Controller
                     $totalCost = number_format(($amount*$quantity)+$fee,2);
                     break;
                 case "change_package":
-                    $product = BillerItem::where('display_order',$request->product_code)->where('biller_id',$biller->id)->first();
+                    $product = VendorItem::where('display_order',$request->product_code)->where('vender_code',$vendor->id)->first();
                     $amount = number_format($product['monthly_price'],1);
                     $totalCost = number_format(($quantity*$amount)+$fee,2);
                     $package = $product['name'];
@@ -832,7 +836,7 @@ class AmoleController extends Controller
                 case "PVR":
                     $package = "PVR Access Service";
                     $quantity = $request->quantity;
-                    $product = BillerItem::where('code',"premhd")->where('biller_id',$biller->id)->first();
+                    $product = VendorItem::where('code',"premhd")->where('vender_code',$vendor->id)->first();
                     $amount = $product['monthly_price'];
                     $totalCost = ($quantity*$amount)+$fee;
                     $package = $product['name'];
@@ -918,7 +922,7 @@ class AmoleController extends Controller
         }
 
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::CANAL,
+            'BODY_AdditionalInfo1'=>Vendor::CANAL,
             'BODY_VendorAccount'=>$renewal_number,//canal+ renewal number
 
         ];
@@ -942,9 +946,436 @@ class AmoleController extends Controller
 
     }
 
+    public function ethSwitchBillers(Request $request){
+        $bill_providers = $this->amoleService->ethSwitchBillersLookup()['ETHSwitchBillers'];
+        if (count($bill_providers) != VendorEBiller::all()->count()) {
+            DB::statement("SET foreign_key_checks=0");
+            VendorEBiller::truncate();
+            DB::statement("SET foreign_key_checks=1");
+        }
+        $index = 1;
+        foreach($bill_providers as $bill_provider){
+            VendorEBiller::updateOrcreate(['id'=>$index],[
+                'biller_name'=>$bill_provider['Name'],
+                'biller_id'=>$bill_provider['BillerID']
+            ]);
+            $index++;
+        }
+        
+        $billers = VendorEBiller::all();
+        $response = '';
+        foreach ($billers as $biller) {
+            $menu_item = "|".$biller->id.". ".$biller->biller_name;
+            if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                $response .= "|".env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
+                $message = __('ussd.ethswitch_billers_list',['billers'=>$response]);
+                return response()->json(['session_continue' => 1, 'response' => $message]);
+            } else {
+                $response .= $menu_item;
+            }
+        }
+        $message = __('ussd.ethswitch_billers_list',['billers'=>$response]);
+        return response()->json(['session_continue'=>1,'response'=>$message]);
+    }
+
+    public function ethSwitchBillLookup(Request $request){
+        $biller = VendorEBiller::where('id',$request->biller_choice)->firstOrFail();
+        $bill = $this->amoleService->ethSwitchLookup($biller->biller_id,$request->bill_id);
+        $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line5']."|".$bill['Line8']."|"."1. Coninue | 2. Cancel";
+        return response()->json(['session_continue' => 1, 'response' => $response]);
+    }
+
+    public function ethSwitchPayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $biller = VendorEBiller::where('id',$request->biller_choice)->firstOrFail();
+        $bill_id = $request->bill_id;
+        $additional_info=[
+            'BODY_AdditionalInfo1'=>Vendor::UNICASH,
+            'BODY_AdditionalInfo2'=>$biller->biller_id,
+            'BODY_AdditionalInfo3'=>$bill_id, //ethswitch bill-id 
+        ];
+
+        try{
+            $bill = $this->amoleService->ethSwitchLookup($biller->biller_id,$bill_id);
+            $business_name = $bill['Line1'];
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_ethswitch',['bill_id'=>$bill_id,'business_name'=>$business_name,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.ethswitch_success',['bill_id'=>$bill_id,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
+    public function weBirrBillLookup(Request $request){
+        $bill = $this->amoleService->weBirrLookup($request->bill_id);
+        $response = $bill['Line2']."|".$bill['Line3']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+
+        return response()->json(['session_continue' => 1, 'response' => $response]);
+    }
+
+    public function weBirrPayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $bill_id = $request->bill_id;
+        $additional_info=[
+            'BODY_VendorAccount'=>$bill_id, //webirr bill-id/wbccode 
+            'BODY_AdditionalInfo1'=>Vendor::WEBIRR,
+        ];
+
+
+        try{
+            $bill = $this->amoleService->weBirrLookup($bill_id);
+            $merchant = $bill['Line2'];
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_webirr',['bill_id'=>$bill_id,'merchant'=>$merchant,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.webirr_success',['bill_id'=>$bill_id,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
+    public function uniCashEnterprises(Request $request){
+        $enterprises = $this->amoleService->uniCashEnterprisesLookup()['UniCashEnterprises'];
+        logger($enterprises);
+        if (count($enterprises) != VendorEnterprise::all()->count()) {
+            DB::statement("SET foreign_key_checks=0");
+            VendorEnterprise::truncate();
+            DB::statement("SET foreign_key_checks=1");
+        }
+        $index = 1;
+        foreach($enterprises as $enterprise){
+            VendorEnterprise::updateOrcreate(['id'=>$index],[
+                'enterprise_name'=>$enterprise['Name'],
+                'enterprise_code'=>$enterprise['EnterpriseCode']
+            ]);
+            $index++;
+        }
+        
+        $enterps = VendorEnterprise::all();
+        $response = '';
+        foreach ($enterps as $enterp){
+                $response .= "|".$enterp->id.". ".$enterp->enterprise_name;
+        }
+        $message = __('ussd.unicash_enterp_list',['enterprises'=>$response]);
+        return response()->json(['session_continue'=>1,'response'=>$message]);
+    }
+
+    public function uniCashBillLookup(Request $request){
+        $enterp = VendorEnterprise::where('id',$request->enterprise_choice)->firstOrFail();
+        $bill = $this->amoleService->uniCashLookup($enterp->enterprise_code,$request->ref_id);
+        $response = $bill['Line1']."|".$bill['Line3']."|".$bill['Line5']."|".$bill['Line7']."|".$bill['Line10']."|"."1. Coninue | 2. Cancel";
+        return response()->json(['session_continue' => 1, 'response' => $response]);
+    }
+
+    public function uniCashPayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $enterp = VendorEnterprise::where('id',$request->enterprise_choice)->firstOrFail();
+        $ref_id = $request->ref_id;
+        $additional_info=[
+            'BODY_VendorAccount'=>$ref_id, //webirr bill-id/wbccode 
+            'BODY_AdditionalInfo1'=>Vendor::UNICASH,
+            'BODY_AdditionalInfo2'=>$enterp->enterprise_code
+        ];
+
+
+        try{
+            $bill = $this->amoleService->uniCashLookup($enterp->enterprise_code, $ref_id);
+            $enterprise = $bill['Line3'];
+            $date = $bill['Line7'];
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_unicash',['ref_id'=>$ref_id,'enterprise'=>$enterprise,'date'=>$date,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.unicash_success',['ref_id'=>$ref_id,'date'=>$date,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
+    public function derashBillers(Request $request){
+        $bill_providers = $this->amoleService->derashBillersLookup()['DerashBillers'];
+        logger($bill_providers);
+        if (count($bill_providers) != VendorDBiller::all()->count()) {
+            DB::statement("SET foreign_key_checks=0");
+            VendorDBiller::truncate();
+            DB::statement("SET foreign_key_checks=1");
+        }
+        $index = 1;
+        foreach($bill_providers as $bill_provider){
+            VendorDBiller::updateOrcreate(['id'=>$index],[
+                'biller_name'=>$bill_provider['Name'],
+                'biller_id'=>$bill_provider['BillerID']
+            ]);
+            $index++;
+        }
+        
+        $billers = VendorDBiller::all();
+        $response = '';
+        foreach ($billers as $biller) {
+            $menu_item = "|".$biller->id.". ".$biller->biller_name;
+            if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                $response .= "|".env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
+                $message = __('ussd.derash_billers_list',['billers'=>$response]);
+                return response()->json(['session_continue' => 1, 'response' => $message]);
+            } else {
+                $response .= $menu_item;
+            }
+        }
+        $message = __('ussd.derash_billers_list',['billers'=>$response]);
+        return response()->json(['session_continue'=>1,'response'=>$message]);
+    }
+
+    public function derashBillLookup(Request $request){
+        $biller = VendorDBiller::where('id',$request->biller_choice)->firstOrFail();
+        $bill = $this->amoleService->derashLookup($biller->biller_id,$request->bill_id);
+        $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line5']."|".$bill['Line6']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+        return response()->json(['session_continue' => 1, 'response' => $response]);
+    }
+
+    public function derashPayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $biller = VendorDBiller::where('id',$request->biller_choice)->firstOrFail();
+        $bill_id = $request->bill_id;
+        $additional_info=[
+            'BODY_VendorAccount'=>$bill_id, //webirr bill-id/wbccode 
+            'BODY_AdditionalInfo1'=>Vendor::UNICASH,
+            'BODY_AdditionalInfo2'=>$biller->biller_id
+        ];
+
+
+        try{
+            $bill = $this->amoleService->derashLookup($biller->biller_id,$bill_id);
+            $customer_id = $bill['Line2'];
+            $date = $bill['Line6'];
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_derash',['bill_id'=>$bill_id,'customer_id'=>$customer_id,'date'=>$date,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.derash_success',['bill_id'=>$bill_id,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
+    public function guzoGoBillLookup(Request $request){
+        $bill = $this->amoleService->guzoGoLookup($request->pnr);
+        $response = $bill['Line1']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+        return response()->json(['session_continue' => 1, 'response' => $response]);
+    }
+
+    public function guzoGoPayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $pnr = $request->pnr;
+        $additional_info=[
+            'BODY_VendorAccount'=>$pnr, //guzo go PNR reservation code
+            'BODY_AdditionalInfo1'=>Vendor::GUZOGO,
+        ];
+
+
+        try{
+            $bill = $this->amoleService->guzoGoLookup($pnr);
+            $date = $bill['Line5'];
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_guzogo',['pnr'=>$pnr,'date'=>$date,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.guzogo_success',['pnr'=>$pnr,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
+    public function liyuBusBillLookup(Request $request){
+        $bill = $this->amoleService->liyuBusLookup($request->ticket_no);
+        $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line3']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line10']."|"."1. Coninue | 2. Cancel";
+        return response()->json(['session_continue' => 1, 'response' => $response]);
+    }
+
+    public function liyuBusPayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $ticket_no = $request->ticket_no;
+        $additional_info=[
+            'BODY_VendorAccount'=>$ticket_no, // Liyu Bus Ticket Number/Referce ID
+            'BODY_AdditionalInfo1'=>Vendor::LIYUBUS,
+        ];
+
+
+        try{
+            $bill = $this->amoleService->liyuBusLookup($ticket_no);
+            $route = $bill['Line2'];
+            $date = $bill['Line5'];
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_liyubus',['ticket_no'=>$ticket_no,'route'=>$route,'date'=>$date,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->payment_option)){
+                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.liyubus_success',['ticket_no'=>$ticket_no,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
     public function etairBillLookup(Request $request){
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::ETAIR,
+            'BODY_AdditionalInfo1'=>Vendor::ETAIR,
             'BODY_AdditionalInfo2'=>$request->pnr,//etair renewal number
         ];
         $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
@@ -959,7 +1390,7 @@ class AmoleController extends Controller
         $msisdn = UssdMenu::formatMSISDN($request->msisdn);
         $pnr = $request->pnr;
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::ETAIR,
+            'BODY_AdditionalInfo1'=>Vendor::ETAIR,
             'BODY_AdditionalInfo2'=>$pnr,//etair renewal number
         ];
 
@@ -1008,7 +1439,7 @@ class AmoleController extends Controller
 
     public function websprixBillLookup(Request $request){
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::WEBSPRIX,
+            'BODY_AdditionalInfo1'=>Vendor::WEBSPRIX,
             'BODY_VendorAccount'=>$request->client_id,//websprix renewal number
         ];
         $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
@@ -1022,12 +1453,12 @@ class AmoleController extends Controller
         $msisdn = UssdMenu::formatMSISDN($request->msisdn);
         $client_id = $request->client_id;
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Biller::WEBSPRIX,
+            'BODY_AdditionalInfo1'=>Vendor::WEBSPRIX,
 	        'BODY_VendorAccount'=>$client_id,//websprix client id
         ];
 
 
-	try{
+	    try{
 		
                 $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
                 $total_payment = number_format($bill->bodyAmount,2);

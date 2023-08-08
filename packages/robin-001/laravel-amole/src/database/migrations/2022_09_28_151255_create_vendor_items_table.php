@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateBillerItemsTable extends Migration
+class CreateVendorItemsTable extends Migration
 {
     /**
      * Run the migrations.
@@ -13,9 +13,9 @@ class CreateBillerItemsTable extends Migration
      */
     public function up()
     {
-        Schema::create('biller_items', function (Blueprint $table) {
+        Schema::create('vender_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('biller_id')->references('id')->on('billers');
+            $table->foreignId('vender_code')->references('id')->on('vendors');
             $table->integer('display_order');
             $table->string('name');
             $table->string('code');
@@ -32,6 +32,6 @@ class CreateBillerItemsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('biller_items');
+        Schema::dropIfExists('vender_items');
     }
 }

@@ -224,6 +224,51 @@ class AmoleService
 
     }
 
+    public function weBirrLookup($bill_id){
+        $this->data['BODY_ServiceRequest'] = "<Service>WeBirrBillLookup</Service><BillID>$bill_id</BillID>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function guzoGoLookup($pnr){
+        $this->data['BODY_ServiceRequest'] = "<Service>GuzoGoPNRLookup</Service><SearchValue>$pnr</SearchValue>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function liyuBusLookup($ticket_no){
+        $this->data['BODY_ServiceRequest'] = "<Service>LiyuBusLookup</Service><SearchValue>$ticket_no</SearchValue>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function uniCashEnterprisesLookup(){
+        $this->data['BODY_ServiceRequest'] = "<Service>UniCashEnterprises</Service>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function uniCashLookup($enterp_code,$bill_id){
+        $this->data['BODY_ServiceRequest'] = "<Service>UniCashBillLookup</Service><EnterpriseCode>$enterp_code</EnterpriseCode><SearchValue>$bill_id</SearchValue>>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function derashBillersLookup(){
+        $this->data['BODY_ServiceRequest'] = "<Service>DerashBillers</Service>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function derashLookup($biller_id, $bill_id){
+        $this->data['BODY_ServiceRequest'] = "<Service>DerashBillLookup</Service><BillerID>$biller_id</BillerID><BillID>$bill_id</BillID>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function ethSwitchBillersLookup(){
+        $this->data['BODY_ServiceRequest'] = "<Service>ETHSwitchBillers</Service>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
+    public function ethSwitchLookup($biller_id, $bill_id){
+        $this->data['BODY_ServiceRequest'] = "<Service>ETHSwitchLookup</Service><BillerID>$biller_id</BillerID><CustomerKey></CustomerKey><BillKey>$bill_id</BillKey>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
     public function billServiceProviders($type = 'A', $active = 'Y')
     {
 
@@ -232,10 +277,10 @@ class AmoleService
 
     }
 
-    public function billLookup($biller_id, $value1, $value2 = '')
+    public function billLookup($vender_code, $value1, $value2 = '')
     {
 
-        $this->data['BODY_ServiceRequest'] = "<Service>BillLookup</Service><BillerID>$biller_id</BillerID><Value1>$value1</Value1><Value2>$value2</Value2>";
+        $this->data['BODY_ServiceRequest'] = "<Service>BillLookup</Service><BillerID>$vender_code</BillerID><Value1>$value1</Value1><Value2>$value2</Value2>";
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
 
     }
@@ -268,7 +313,7 @@ class AmoleService
     {
 
         $this->data['BODY_ServiceRequest'] = "<Service>CANALBillLookup</Service><RenewalNumber>$renewal_number</RenewalNumber>";
-    return $this->callAmole($this->data)['BODY_ServiceResponse'];
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
 
     }
 
