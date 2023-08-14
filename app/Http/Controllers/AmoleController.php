@@ -120,6 +120,62 @@ class AmoleController extends Controller
 
     }
 
+    public function getSourceAccounts(Request $request){
+        $accounts = "";
+        $account_id = "";
+        $merchant_flag = "";
+        if($request->is_agent==1){
+            $merchant_flag = true;
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $account_id = $agent->device_id;
+        }else{
+            $merchant_flag = false;
+            $account_id = UssdMenu::formatMSISDN($request->msisdn);
+        }
+
+        $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
+        $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+
+        if(count($accounts)!=count($db_accounts)){
+            Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
+        }
+
+        $accounts = Account::where('customer_id',$account_id)->with('account_type')->orderBy('account_type_id','asc')->get();
+        $response = "";
+        $display_order = 1;
+        foreach($accounts as $account){
+            $response.=$display_order.". ".$account->account_type->short_name."[".$account->account_number."]|";
+            $display_order++;
+        }
+        return response()->json(['session_continue'=>1,'response'=>__('ussd.source_account',['source_account'=>$response])]);
+    }
+
+    public function getDestinationAccount(Request $request){
+        $accounts = "";
+        $account_id = "";
+        if($request->is_agent==1){
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $account_id = $agent->device_id;
+        }else{
+            $account_id = UssdMenu::formatMSISDN($request->msisdn);
+        }
+        $accounts = Account::where('customer_id',$account_id)->with('account_type')->orderBy('account_type_id','asc')->get();
+        $response = "";
+        $display_order = 1;
+        $index = 1;
+        foreach($accounts as $account){
+            if($index == $request->source_account){
+                $index++;
+                continue;
+            }else{
+                $response.=$display_order.". ".$account->account_type->short_name."[".$account->account_number."]|";
+                $display_order++;
+            }
+            $index++;
+        }
+        return response()->json(['session_continue'=>1,'response'=>$response]);
+    }
+
     public function getAccounts(Request $request){
 
         if($request->continue_key == env('CANCEL_DIGIT')){
@@ -189,42 +245,53 @@ class AmoleController extends Controller
         $account = '';
         $merchant_flag = '';
         try {
-        if($request->is_agent==1){
-            $merchant_flag = false;
-            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
-            $account_id = $agent->device_id;
-            $accounts = $this->amoleService->accountGetAll($account_id,true);
-            $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
-        }else{
-            $merchant_flag = false;
-            $account_id = UssdMenu::formatMSISDN($request->msisdn);
-            $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
-            $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
-        }
+            if($request->is_agent==1){
+                $merchant_flag = false;
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+                $account_id = $agent->device_id;
+                $accounts = $this->amoleService->accountGetAll($account_id,true);
+                $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+            }else{
+                $merchant_flag = false;
+                $account_id = UssdMenu::formatMSISDN($request->msisdn);
+                $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
+                $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+            }
+            
 
-        
-
-        if(count($accounts)!=count($db_accounts)){
-            Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
-        }
-
-
-        if (isset($request->account)) {
-            $account = Account::where('customer_id', $account_id)->first();
-            // return $account;
-        }
-
-        $account_detail = $this->amoleService->accountGet($account->account_number,$merchant_flag);
-        //return $balance;
-        $transactions = $account_detail->last5Trans;
-        $trans_report = '';
-        $trans_no = 1;
-        foreach($transactions as $transaction){
-            $trans_report = $trans_report."|".$trans_no.": " . $transaction->amount." (".$transaction->transDate.")";
-            $trans_no += 1;
-        }
-        $response = "Last 5 Transactions".$trans_report;
-        return response()->json(['session_continue' => 0, 'response' => $response]);
+            if(count($accounts)!=count($db_accounts)){
+                Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
+            }
+            if (isset($request->last_trans)) {
+                $account = Account::where('customer_id', $account_id)->first();
+                // return $account;
+            }
+            $account_detail = $this->amoleService->accountGet($account->account_number,$merchant_flag);
+            //return $balance;
+            $transactions = $account_detail->last5Trans;
+            if(isset($request->last_trans_detail)){
+                $trans_detail = '';
+                $index = 1;
+                foreach($transactions as $transaction){
+                    if($index == (int)$request->last_trans_detail){
+                        $trans_detail = $transaction;
+                        logger($transaction);
+                        break;
+                    }
+                    $index++;
+                }
+                $response = __('ussd.last5_trans_detail',['trans_refno'=>$trans_detail->transRefNo,'date'=>$trans_detail->transDate,'desc'=>$trans_detail->transDesc,'amount'=>$trans_detail->amount]);
+                return response()->json(['session_continue' => 0, 'response' => $response]);
+            }else{
+                $trans_report = '';
+                $index = 1;
+                foreach($transactions as $transaction){
+                    $trans_report = $trans_report."|".$index.": " . $transaction->amount." (".$transaction->transDate.")";
+                    $index++;
+                }
+                $response = __('ussd.last5_trans',['last5_trans'=>$trans_report]);
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }
         }
         catch(\Exception $ex){
             return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
@@ -332,8 +399,8 @@ class AmoleController extends Controller
         if($request->confirm!=env('CONFIRM_DIGIT')){
             return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
         }
-        if(isset($request->payment_option)){
-            $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+        if(isset($request->source_account)){
+            $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$request->msisdn)->firstOrFail();
         }
 
         try {
@@ -484,8 +551,8 @@ class AmoleController extends Controller
             if(isset($request->provider)){
                 $provider = AirtimeProvider::where('id',$request->provider)->firstOrFail();
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$request->msisdn)->firstOrFail();
             }
             $vendor_account = $provider->vendor_account??'ETC';
             $response = $this->amolePay->airtimeTopUp(
@@ -692,8 +759,8 @@ class AmoleController extends Controller
             return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
         }
 
-        if(isset($request->payment_option)){
-            $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+        if(isset($request->source_account)){
+            $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$request->msisdn)->firstOrFail();
         }
 
         try{
@@ -867,8 +934,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$request->msisdn)->firstOrFail();
             }
 
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,number_format($totalCost),$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -932,8 +999,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$request->msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,number_format($total_payment),$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -999,7 +1066,7 @@ class AmoleController extends Controller
         $biller = VendorEBiller::where('id',$request->biller_choice)->firstOrFail();
         $bill_id = $request->bill_id;
         $additional_info=[
-            'BODY_AdditionalInfo1'=>Vendor::UNICASH,
+            'BODY_AdditionalInfo1'=>Vendor::ETHSWITCH,
             'BODY_AdditionalInfo2'=>$biller->biller_id,
             'BODY_AdditionalInfo3'=>$bill_id, //ethswitch bill-id 
         ];
@@ -1030,8 +1097,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -1093,8 +1160,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -1186,8 +1253,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$msisdn)->firstOrFail();
             }
             logger($customer_account);
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1287,8 +1354,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -1350,8 +1417,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -1414,8 +1481,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -1475,8 +1542,8 @@ class AmoleController extends Controller
                 $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
                 $request->pin=null;
             }
-            if(isset($request->payment_option)){
-                $customer_account = Account::where('account_type_id',$request->payment_option)->where('customer_id',$request->msisdn)->firstOrFail();
+            if(isset($request->source_account)){
+                $customer_account = Account::where('account_type_id',$request->source_account)->where('customer_id',$request->msisdn)->firstOrFail();
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
@@ -1516,7 +1583,10 @@ class AmoleController extends Controller
     public function customerCall(Request $request){
 
         $action = $request->action ?? 'help';
-        if($action=='resetpin'){
+        if($request->is_agent==1 && $action=='resetpin'){
+            $reason = "An agent needs help with USSD Agent PIN";
+        }
+        else if($action=='resetpin'){
             $reason = "Customer needs help with USSD PIN";
         }
         else{

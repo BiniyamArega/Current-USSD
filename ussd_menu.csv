@@ -2,20 +2,20 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 1,859,1,OrooDigital Menu|1. Airtime|2. Pay Merchant|3. Pay Bills|4. Tickets/Fees|5. Wallet transfer|6. Request OTP|7. Others...,set_data,is_agent,0,,1
 2,859,1.1,Who are you buying airtime for?|1. Self|2. Someone else,set_data,transaction_type,airtimeTopUp,,1
 3,859,1.1.1,Please enter the amount you want to buy,get_data,amount,,,1
-4,859,1.1.1.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+4,859,1.1.1.X,XXRESPONSEXX,get_submit,source_account,/getSourceAccounts,,1
 5,859,1.1.1.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 6,859,1.1.1.X.X.X,XXRESPONSEXX,submit,/airtimeTopUp,,,1
 7,859,1.1.1.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/airtimeTopUp,,0
 8,859,1.1.2,Please select Airtime Providers|XXRESPONSEXX,get_submit,provider,/airtimeProviders,,1
 9,859,1.1.2.X,Please enter the amount you want to buy,get_data,amount,,,1
 10,859,1.1.2.X.X,Enter Mobile number of  recipient.,get_data,destination_account,,,1
-11,859,1.1.2.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+11,859,1.1.2.X.X.X,XXRESPONSEXX,get_submit,source_account,/getSourceAccounts,,1
 12,859,1.1.2.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 13,859,1.1.2.X.X.X.X.X,XXRESPONSEXX,submit,/airtimeTopUp,,,1
 14,859,1.1.2.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/airtimeTopUp,,0
 15,859,1.2,How much would you like to pay?,get_data,amount,,,1
 16,859,1.2.X,Enter Merchant code or Owner Mobile,get_data,merchant_id,,,1
-17,859,1.2.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+17,859,1.2.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 18,859,1.2.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 19,859,1.2.X.X.X.X,XXRESPONSEXX,submit,/payMerchant,,,1
 20,859,1.2.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/payMerchant,,0
@@ -23,69 +23,69 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 22,859,1.3.1,1. Pay Current Bill|2. Change Package|3. Pay Specific Amount|4. Pay for Box Office|5. Pay for PVR|0. Back,set_data,transaction_type,dstv,,1
 23,859,1.3.1.1,Enter account number,get_data,card_number,,,1
 24,859,1.3.1.1.X,How many months do you wish to pay?,get_data,quantity,,,1
-25,859,1.3.1.1.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+25,859,1.3.1.1.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 26,859,1.3.1.1.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 27,859,1.3.1.1.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=current_bill,,,1
 28,859,1.3.1.1.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=current_bill,,0
 29,859,1.3.1.2,1. DStv Gojo|2. DStv Beteseb|3. DStv Meda|4. DStv Meda +Extra View|5. DStv Meda Plus|6. DStv Meda Plus +Extra View|00. Next|0. Back,get_data,product_code,,,1
 30,859,1.3.1.2.X,Enter account number,get_data,card_number,,,1
 31,859,1.3.1.2.X.X,How many months do you wish to pay?,get_data,quantity,,,1
-32,859,1.3.1.2.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+32,859,1.3.1.2.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 33,859,1.3.1.2.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 34,859,1.3.1.2.X.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
 35,859,1.3.1.2.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
 36,859,1.3.1.2.00,7. Premium|8. Premium + Extra View|9. Asia|10. Asia Add-on|11. Premium + Asia|12. French Add-on (15 Channels)|00. Next|0. Back,get_data,product_code,,,1
 37,859,1.3.1.2.00.X,Enter account number,get_data,card_number,,,1
 38,859,1.3.1.2.00.X.X,How many months do you wish to pay?,get_data,quantity,,,1
-39,859,1.3.1.2.00.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+39,859,1.3.1.2.00.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 40,859,1.3.1.2.00.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 41,859,1.3.1.2.00.X.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
 42,859,1.3.1.2.00.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
 43,859,1.3.1.2.00.00,13. French Add-on (7 Channels)|14. DStv GreatWall|0. Back,get_data,product_code,,,1
 44,859,1.3.1.2.00.00.X,Enter account number,get_data,card_number,,,1
 45,859,1.3.1.2.00.00.X.X,How many months do you wish to pay?,get_data,quantity,,,1
-46,859,1.3.1.2.00.00.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+46,859,1.3.1.2.00.00.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 47,859,1.3.1.2.00.00.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 48,859,1.3.1.2.00.00.X.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=change_package,,,1
 49,859,1.3.1.2.00.00.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=change_package,,0
 50,859,1.3.1.3,Enter account number,get_data,card_number,,,1
 51,859,1.3.1.3.X,Enter the amount you wish to pay.,get_data,amount,,,1
-52,859,1.3.1.3.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+52,859,1.3.1.3.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 53,859,1.3.1.3.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 54,859,1.3.1.3.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=specific_amount,,,1
 55,859,1.3.1.3.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=specific_amount,,0
 56,859,1.3.1.4,Enter account number,get_data,card_number,,,1
 57,859,1.3.1.4.X,How many months do you wish to pay?,get_data,quantity,,,1
-58,859,1.3.1.4.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+58,859,1.3.1.4.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 59,859,1.3.1.4.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 60,859,1.3.1.4.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=BOX,,,1
 61,859,1.3.1.4.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=BOX,,0
 62,859,1.3.1.5,Enter account number,get_data,card_number,,,1
 63,859,1.3.1.5.X,How many months do you wish to pay?,get_data,quantity,,,1
-64,859,1.3.1.5.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+64,859,1.3.1.5.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 65,859,1.3.1.5.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 66,859,1.3.1.5.X.X.X.X,XXRESPONSEXX,submit,/dstvPayment?option=PVR,,,1
 67,859,1.3.1.5.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/dstvPayment?option=PVR,,0
 68,859,1.3.2,Enter Renewal Number,get_data,renewal_number,,,1
-69,859,1.3.2.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+69,859,1.3.2.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 70,859,1.3.2.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 71,859,1.3.2.X.X.X,XXRESPONSEXX,submit,/canalPayment,,,1
 72,859,1.3.2.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/canalPayment,,0
 73,859,1.3.3,XXRESPONSEXX,get_submit,biller_choice,/ethSwitchBillers,,1
 74,859,1.3.3.X,Enter Bill ID,get_data,bill_id,,,1
 75,859,1.3.3.X.X,XXRESPONSEXX,get_submit,continue_key,/ethSwitchBillLookup,,1
-76,859,1.3.3.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+76,859,1.3.3.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 77,859,1.3.3.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 78,859,1.3.3.X.X.X.X.X,XXRESPONSEXX,submit,/ethSwitchPayment,,,1
 79,859,1.3.3.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ethSwitchPayment,,0
 80,859,1.3.4,Enter Mobile Number or Client ID,get_data,client_id,,,1
-81,859,1.3.4.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+81,859,1.3.4.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 82,859,1.3.4.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 83,859,1.3.4.X.X.X,XXRESPONSEXX,submit,/websprixPayment,,,1
 84,859,1.3.4.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/websprixPayment,,0
 85,859,1.3.5,Enter Bill ID,get_data,bill_id,,,1
 86,859,1.3.5.X,XXRESPONSEXX,get_submit,continue_key,/weBirrBillLookup,,1
-87,859,1.3.5.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+87,859,1.3.5.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 88,859,1.3.5.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 89,859,1.3.5.X.X.X.X,XXRESPONSEXX,submit,/weBirrPayment,,,1
 90,859,1.3.5.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/weBirrPayment,,0
@@ -93,26 +93,26 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 92,859,1.3.00.6,XXRESPONSEXX,get_submit,enterprise_choice,/uniCashEnterprises,,1
 93,859,1.3.00.6.X,Enter Payment Reference ID,get_data,ref_id,,,1
 94,859,1.3.00.6.X.X,XXRESPONSEXX,get_submit,continue_key,/uniCashBillLookup,,1
-95,859,1.3.00.6.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+95,859,1.3.00.6.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 96,859,1.3.00.6.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 97,859,1.3.00.6.X.X.X.X.X,XXRESPONSEXX,submit,/uniCashPayment,,,1
 98,859,1.3.00.6.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/uniCashPayment,,0
 99,859,1.3.00.7,XXRESPONSEXX,get_submit,biller_choice,/derashBillers,,1
 100,859,1.3.00.7.X,Enter Bill ID,get_data,bill_id,,,1
 101,859,1.3.00.7.X.X,XXRESPONSEXX,get_submit,continue_key,/derashBillLookup,,1
-102,859,1.3.00.7.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+102,859,1.3.00.7.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 103,859,1.3.00.7.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 104,859,1.3.00.7.X.X.X.X.X,XXRESPONSEXX,submit,/derashPayment,,,1
 105,859,1.3.00.7.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/derashPayment,,0
 106,859,1.3.00.8,Enter PNR Reservation Number,get_data,pnr,,,1
 107,859,1.3.00.8.X,XXRESPONSEXX,get_submit,continue_key,/guzoGoBillLookup,,1
-108,859,1.3.00.8.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+108,859,1.3.00.8.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 109,859,1.3.00.8.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 110,859,1.3.00.8.X.X.X.X,XXRESPONSEXX,submit,/guzoGoPayment,,,1
 111,859,1.3.00.8.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/guzoGoPayment,,0
 112,859,1.3.00.9,Enter Reference ID ,get_data,ticket_no,,,1
 113,859,1.3.00.9.X,XXRESPONSEXX,get_submit,continue_key,/liyuBusBillLookup,,1
-114,859,1.3.00.9.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+114,859,1.3.00.9.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 115,859,1.3.00.9.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 116,859,1.3.00.9.X.X.X.X,XXRESPONSEXX,submit,/liyuBusPayment,,,1
 117,859,1.3.00.9.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/liyuBusPayment,,0
@@ -120,7 +120,7 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 119,859,1.4.X,XXRESPONSEXX,get_submit,content_category,/contentGetCat,,1
 120,859,1.4.X.X,XXRESPONSEXX,get_submit,content_item,/contentGetItems,,1
 121,859,1.4.X.X.X,Enter the quantity you want to buy.,get_data,quantity,,,1
-122,859,1.4.X.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,payment_option,/getAccounts,,1
+122,859,1.4.X.X.X.X,Please select account from which you would like to pay.|XXRESPONSEXX,get_submit,source_account,/getAccounts,,1
 123,859,1.4.X.X.X.X.X,Please enter your PIN to authorize this transaction.,get_data,pin,,,1
 124,859,1.4.X.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
 125,859,1.4.X.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
@@ -292,10 +292,11 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 291,859,4.5.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
 292,859,4.5.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
 293,859,4.6,1. Last 5 Trans|2. Change Language|3. Reset PIN|4. Call Me,set_data,transaction_type,myAmole,,1
-294,859,4.6.1,XXRESPONSEXX,get_submit,account,/last5Transastions,,0
-295,859,4.6.2,Language Preference|1. Amharic|2. Oromiifa|3. Tigrinya|4. English,get_data,language,,,1
-296,859,4.6.2.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
-297,859,4.6.3,XXRESPONSEXX,submit,/help?action=resetpin,,,0
-298,859,4.6.4,XXRESPONSEXX,submit,/help,,,0
-299,859,5,Please Enter your Agent PIN below to login to OrooDigital USSD Agent.,get_data,pin,,,1
-300,859,5.X,XXRESPONSEXX,submit,/agentLogin,,,1
+294,859,4.6.1,XXRESPONSEXX,get_submit,last_trans,/last5Transastions,,1
+295,859,4.6.1.X,XXRESPONSEXX,get_submit,last_trans_detail,/last5Transastions,,0
+296,859,4.6.2,Language Preference|1. Amharic|2. Oromiifa|3. Tigrinya|4. English,get_data,language,,,1
+297,859,4.6.2.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
+298,859,4.6.3,XXRESPONSEXX,submit,/help?action=resetpin,,,0
+299,859,4.6.4,XXRESPONSEXX,submit,/help,,,0
+300,859,5,Please Enter your Agent PIN below to login to OrooDigital USSD Agent.,get_data,pin,,,1
+301,859,5.X,XXRESPONSEXX,submit,/agentLogin,,,1

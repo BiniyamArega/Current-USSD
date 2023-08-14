@@ -2,7 +2,8 @@
 return[
     'greeting'=>"Hi :name",
     'error'=>"An error occurred. Please try again",
-    'thanks' =>"Thank you for using ".env('APP_NAME'),
+    'thanks' =>"Thank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
+    'source_account' => "Please select account from which you would like to pay.\n:source_account",
     'confirm_send' => "Send :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_transfer' => "Transfer :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_merchant' => "Pay :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
@@ -27,6 +28,9 @@ return[
     'airtime_success' => "Airtime TopUp Successful!\nRefNo: :ref_num\nRecipient: :recipient\nAmount: :amount ETB",
     'merchant_success' => "Payment Successful!\nRefNo: :ref_num\nMerchant: :merchant_id\nAmount: :amount ETB",
     'ticket_success' => "Successful!\n:category\n:item\nAmount: :amount ETB\nRefNo: :ref_num\n",
+
+    'last5_trans'=>"Last 5 Transactions :last5_trans",
+    'last5_trans_detail'=>"Trasaction detail\nTrans RefNo: :trans_refno\nTransaction Date: :date\nTransaction Desc: :desc\nAmount: :amount",
 
     'dstv_success' => "Payment Successful!\n:name\n:item\nAmount: :amount ETB\nRefNo: :ref_num\n",
     'canal_success' => "Payment Successful!\nPackage: :package\nAmount: :amount ETB\nRefNo: :ref_num\n",

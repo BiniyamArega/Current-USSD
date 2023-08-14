@@ -99,7 +99,7 @@ class AmoleService
     {
 
         if ($merchant) {
-            $this->data['BODY_ServiceRequest'] = "<Service>AccountGetAll</Service><KeyValue></KeyValue><MerchantKey>$account_id</MerchantKey>";
+            $this->data['BODY_ServiceRequest'] = "<Service>AccountGetAll</Service><KeyValue></KeyValue><MerchantKey>$account_id</MerchantKey><IncludeCBS>Yes</IncludeCBS>";
         } else {
             $this->data['BODY_ServiceRequest'] = "<Service>AccountGetAll</Service><KeyValue>$account_id</KeyValue><MerchantKey></MerchantKey><IncludeCBS>Yes</IncludeCBS>";
         }

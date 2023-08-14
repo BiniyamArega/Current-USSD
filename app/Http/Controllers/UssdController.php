@@ -165,9 +165,13 @@ class UssdController extends Controller
            catch (\Exception $ex){
                if($ex->getCode()==env('CUSTOMER_NOT_FOUND')){
                    $response =  UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
+               }else if(substr($ex->getMessage(),0,13)=="cURL error 28"){
+                    logger($ex);
+                    return UssdMenu::prepareUssdResponse($TransactionId,"Server timeout",'end');
                }
                else{
-                   return UssdMenu::prepareUssdResponse($TransactionId,$ex->getMessage(),'end');
+                    logger($ex);
+                    return UssdMenu::prepareUssdResponse($TransactionId,$ex->getMessage(),'end');
                }
 
            }
