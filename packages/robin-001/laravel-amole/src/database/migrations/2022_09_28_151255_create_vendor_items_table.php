@@ -13,9 +13,9 @@ class CreateVendorItemsTable extends Migration
      */
     public function up()
     {
-        Schema::create('vender_items', function (Blueprint $table) {
+        Schema::create('vendor_items', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('vender_code')->references('id')->on('vendors');
+            $table->foreignId('vendor_code')->references('id')->on('vendors');
             $table->integer('display_order');
             $table->string('name');
             $table->string('code');
@@ -32,6 +32,6 @@ class CreateVendorItemsTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('vender_items');
+        Schema::dropIfExists('vendor_items');
     }
 }

@@ -20,6 +20,18 @@ class Account extends Model
         return Account::with('account_type')->where('customer_id',$customer_id)->get();
     }
 
+    public static function updateAccountChanges($customer_id,$accounts){
+        foreach($accounts as $account){
+            $account_type = AccountType::where('product_type',$account->productType)->first();
+            $cust_account = Account::update(['customer_id'=>$customer_id,'account_type_id'=>$account_type->id],[
+                'customer_id' => $customer_id,
+                'account_number' => $account->accountNumber,
+                'status' => $account->status,
+                'account_open_date' => $account->accountOpenDate
+            ]);
+        }
+    }
+
     public static function updateCustomerAccounts($customer_id,$accounts,$db_accounts){
         $accs=[];
         //fillup db accounts
@@ -37,40 +49,47 @@ class Account extends Model
                 ]);
                 $account_type->id=$next_id;
                 $account_type->save();
+                Account::insert([
+                    'account_type_id' => $next_id,
+                    'customer_id' => $customer_id,
+                    'account_number' => $account->accountNumber,
+                    'status' => $account->status,
+                    'account_open_date' => $account->accountOpenDate
+                ]);
             }
-            $accs[] = [
-                'account_type_id' => $account_type->id,
-                'customer_id' => $customer_id,
-                'account_number' => $account->accountNumber,
-                'status' => $account->status,
-                'account_open_date' => $account->accountOpenDate
-            ];
+            // $accs[] = [
+            //     'account_type_id' => $account_type->id,
+            //     'customer_id' => $customer_id,
+            //     'account_number' => $account->accountNumber,
+            //     'status' => $account->status,
+            //     'account_open_date' => $account->accountOpenDate
+            // ];
         }
 
-        $new_accounts = self::array_diff_multi($accs,$db_accounts->toArray());
-        Account::insert($new_accounts);
-        return $new_accounts;
+        // $new_accounts = self::array_diff_multi($accs,$db_accounts->toArray());
+        // Account::insert($new_accounts);
+        // return $new_accounts;
 
     }
 
-    public static function  array_diff_multi($arr1,$arr2): array
-    {
-        $jarr1=[];
-        $jarr2=[];
-        foreach($arr1 as $item){
-            arsort($item);
-            $jarr1[]= json_encode($item);
-        }
-        foreach($arr2 as $item){
-            arsort($item);
-            $jarr2[]= json_encode($item);
-        }
+    // public static function  array_diff_multi($arr1,$arr2): array
+    // {
+    //     $jarr1=[];
+    //     $jarr2=[];
+    //     foreach($arr1 as $item){
+    //         arsort($item);
+    //         $jarr1[]= json_encode($item);
+    //     }
+    //     foreach($arr2 as $item){
+    //         arsort($item);
+    //         $jarr2[]= json_encode($item);
+    //     }
 
-        $jdiff=array_diff($jarr1,$jarr2);
-        $diff=[];
-        foreach ($jdiff as $jd){
-            $diff[]=json_decode($jd,true);
-        }
-        return $diff;
-    }
+    //     $jdiff=array_diff($jarr1,$jarr2);
+    //     $diff=[];
+    //     foreach ($jdiff as $jd){
+    //         $diff[]=json_decode($jd,true);
+    //     }
+    //     return $diff;
+    // }
 }

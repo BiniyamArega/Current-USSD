@@ -277,10 +277,10 @@ class AmoleService
 
     }
 
-    public function billLookup($vender_code, $value1, $value2 = '')
+    public function billLookup($vendor_code, $value1, $value2 = '')
     {
 
-        $this->data['BODY_ServiceRequest'] = "<Service>BillLookup</Service><BillerID>$vender_code</BillerID><Value1>$value1</Value1><Value2>$value2</Value2>";
+        $this->data['BODY_ServiceRequest'] = "<Service>BillLookup</Service><BillerID>$vendor_code</BillerID><Value1>$value1</Value1><Value2>$value2</Value2>";
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
 
     }

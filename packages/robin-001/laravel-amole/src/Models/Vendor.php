@@ -18,6 +18,6 @@ class Vendor extends Model
     CONST GUZOGO = 'GUZOGO';
     CONST LIYUBUS = 'LIYUBUS';
 
-    protected $fillable = ['display_order','service_provider','provider_short_name','vender_code','service_call'];
+    protected $fillable = ['display_order','service_provider','provider_short_name','vendor_code','service_call'];
 
 }
