@@ -159,6 +159,10 @@ class AmoleController extends Controller
             $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('status',"Locked")->orderBy('account_type_id','asc')->get();
                             logger($accounts);
+        }elseif($request->option=='all'){
+            $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
+                            ->where('customer_id',$account_id)->orderBy('account_type_id','asc')->get();
+                            logger($accounts);
         }
 
         $response = "";
@@ -169,6 +173,8 @@ class AmoleController extends Controller
         }
         if($response == ""){
             return response()->json(['session_continue'=>1,'response'=>__('ussd.no_source')]);
+        }elseif($request->option=='all'){
+            return response()->json(['session_continue'=>1,'response'=>__('ussd.all_source',['source_account'=>$response])]);
         }elseif($request->option=='payment'){
             return response()->json(['session_continue'=>1,'response'=>__('ussd.payment_source',['source_account'=>$response])]);
         }elseif($request->option=='transfer'){
@@ -176,7 +182,7 @@ class AmoleController extends Controller
         }elseif($request->option=='lock'){
             return response()->json(['session_continue'=>1,'response'=>__('ussd.lock_source',['source_account'=>$response])]);
         }elseif($request->option=='locked'){
-            return response()->json(['session_continue'=>1,'response'=>__('ussd.locked_source',['source_account'=>$response])]);
+            return response()->json(['session_continue'=>1,'response'=>__('ussd.unlock_source',['source_account'=>$response])]);
         }
     }
 
@@ -1626,7 +1632,7 @@ class AmoleController extends Controller
     public function customerCall(Request $request){
 
         $action = $request->action ?? 'help';
-        if($request->is_agent==1 && $action=='resetpin'){
+        if($request->transaction_type=="agentLogin" && $action=='resetpin'){
             $reason = "An agent needs help with USSD Agent PIN";
         }
         else if($action=='resetpin'){

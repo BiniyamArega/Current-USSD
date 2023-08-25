@@ -131,7 +131,7 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 130,859,1.5.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/walletTransfer,,0
 131,859,1.6,XXRESPONSEXX,submit,/sendOTP,,,0
 132,859,1.7,1. My Accounts|2. Transfer Funds|3. Lock/Unlock|4. Manage PIN|5. Get Help|6. Change language,set_data,transaction_type,myAmole,,1
-133,859,1.7.1,XXRESPONSEXX,submit,/getSourceAccounts,,,1
+133,859,1.7.1,XXRESPONSEXX,get_submit,source_account,/getSourceAccounts?option=all,,1
 134,859,1.7.1.X,XXRESPONSEXX,get_submit,account,/accountBalance,,0
 135,859,1.7.2,Transfer Funds|1. Own Account|2. This Bank|3. Other Bank,set_data,transaction_type,,,1
 136,859,1.7.2.1,Select source account|XXRESPONSEXX,get_submit,source_account,/getSourceAccounts?option=transfer,,1

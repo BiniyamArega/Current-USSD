@@ -23,12 +23,15 @@ class Account extends Model
     public static function updateAccountChanges($customer_id,$accounts){
         foreach($accounts as $account){
             $account_type = AccountType::where('product_type',$account->productType)->first();
-            $cust_account = Account::update(['customer_id'=>$customer_id,'account_type_id'=>$account_type->id],[
-                'customer_id' => $customer_id,
-                'account_number' => $account->accountNumber,
-                'status' => $account->status,
-                'account_open_date' => $account->accountOpenDate
-            ]);
+            // logger($account_type);
+            if(isset($account_type->id)){
+                $cust_account = Account::where(['customer_id'=>$customer_id,'account_type_id'=>$account_type->id])->update([
+                    'customer_id' => $customer_id,
+                    'account_number' => $account->accountNumber,
+                    'status' => $account->status,
+                    'account_open_date' => $account->accountOpenDate
+                ]);
+            }
         }
     }
 

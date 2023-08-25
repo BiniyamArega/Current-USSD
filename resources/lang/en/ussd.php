@@ -4,6 +4,7 @@ return[
     'error'=>"An error occurred. Please try again",
     'thanks' =>"Thank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
     'no_source' => "No account found.\n 0. Back",
+    'all_source' => "Please select an account\n:source_account",
     'lock_source' => "Please select an account you would like to lock.\n:source_account",
     'unlock_source' => "Please select an account you would like to unlock.\n:source_account",
     'payment_source' => "Please select account from which you would like to pay.\n:source_account",
