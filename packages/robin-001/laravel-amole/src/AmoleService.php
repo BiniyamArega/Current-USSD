@@ -318,10 +318,14 @@ class AmoleService
     }
 
 
-    public function customerCall($customer_id,$reason)
+    public function customerCall($customer_id,$reason,$device_id,$agent_flag)
     {
+        if($agent_flag == true){
+            $this->data['BODY_ServiceRequest'] = "<Service>CustomerCall</Service><MerchantID>".config('amole.merchant_id')."</MerchantID><KeyValue>".$customer_id."</KeyValue><Reason>".$reason."</Reason><USSDAgentPINReset>".$device_id."</USSDAgentPINReset>";
+        }else{
+            $this->data['BODY_ServiceRequest'] = "<Service>CustomerCall</Service><MerchantID>".config('amole.merchant_id')."</MerchantID><KeyValue>".$customer_id."</KeyValue><Reason>".$reason."</Reason>";
+        }
 
-        $this->data['BODY_ServiceRequest'] = "<Service>CustomerCall</Service><MerchantID>".config('amole.merchant_id')."</MerchantID><KeyValue>".$customer_id."</KeyValue><Reason>".$reason."</Reason>";
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
 
     }

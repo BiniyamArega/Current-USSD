@@ -137,6 +137,8 @@ class AmoleController extends Controller
         $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
 
         if(count($accounts)!=count($db_accounts)){
+            logger($db_accounts);
+            logger($accounts);
             Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
         }else{
             Account::updateAccountChanges($account_id,$accounts);
@@ -1633,15 +1635,20 @@ class AmoleController extends Controller
 
         $action = $request->action ?? 'help';
         if($request->transaction_type=="agentLogin" && $action=='resetpin'){
-            $reason = "An agent needs help with USSD Agent PIN";
+            $reason = "";
+            $agent_info = $this->amoleService->AgentDeviceInfo($request->msisdn);
+            $device_id = $agent_info['DeviceID'];
+            $agent_flag = true;
         }
         else if($action=='resetpin'){
             $reason = "Customer needs help with USSD PIN";
+            $agent_flag = false;
         }
         else{
             $reason="Customer needs help with USSD application";
+            $agent_flag = false;
         }
-        $response = $this->amoleService->customerCall($request->msisdn,$reason);
+        $response = $this->amoleService->customerCall($request->msisdn,$reason,$device_id,$agent_flag);
         return  response()->json(['session_continue'=>0,'response'=>$response['Message']]);
     }
 

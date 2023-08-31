@@ -59,6 +59,14 @@ class Account extends Model
                     'status' => $account->status,
                     'account_open_date' => $account->accountOpenDate
                 ]);
+            }else{
+                Account::insert([
+                    'account_type_id' =>$account_type->id,
+                    'customer_id' => $customer_id,
+                    'account_number' => $account->accountNumber,
+                    'status' => $account->status,
+                    'account_open_date' => $account->accountOpenDate
+                ]);
             }
             // $accs[] = [
             //     'account_type_id' => $account_type->id,
