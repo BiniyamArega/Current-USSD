@@ -2,7 +2,7 @@
 return[
     'greeting'=>"Hi :name",
     'error'=>"An error occurred. Please try again",
-    'not_agent'=>"You are not OrooDigital's Agent.\nThank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
+    'not_agent'=>"You are not OrooDigital Agent.\nThank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
     'thanks' =>"Thank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
     'no_source' => "No account found.\n".env('BACK_DIGIT').". Back",
     'all_source' => "Please select an account\n:source_account",
