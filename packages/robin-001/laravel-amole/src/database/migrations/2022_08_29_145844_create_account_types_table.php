@@ -20,7 +20,6 @@ class CreateAccountTypesTable extends Migration
             $table->string('product_type');
             $table->boolean('transfer_out');
             $table->string('usage_type');
-            $table->softDeletes();
             $table->timestamps();
         });
     }

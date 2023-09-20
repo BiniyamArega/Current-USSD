@@ -20,7 +20,6 @@ class CreateAccountsTable extends Migration
             $table->string('account_number');
             $table->string('account_open_date');
             $table->string('status');
-            $table->softDeletes();
             $table->timestamps();
         });
     }

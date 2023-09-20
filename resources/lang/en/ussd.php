@@ -2,13 +2,15 @@
 return[
     'greeting'=>"Hi :name",
     'error'=>"An error occurred. Please try again",
+    'not_agent'=>"You are not OrooDigital's Agent.\nThank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
     'thanks' =>"Thank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
-    'no_source' => "No account found.\n 0. Back",
+    'no_source' => "No account found.\n".env('BACK_DIGIT').". Back",
     'all_source' => "Please select an account\n:source_account",
     'lock_source' => "Please select an account you would like to lock.\n:source_account",
     'unlock_source' => "Please select an account you would like to unlock.\n:source_account",
     'payment_source' => "Please select account from which you would like to pay.\n:source_account",
     'transfer_source' => "Select source account\n:source_account",
+    
     'confirm_send' => "Send :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_transfer' => "Transfer :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_merchant' => "Pay :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
@@ -48,8 +50,7 @@ return[
     'websprix_success' => "Payment Successful!\nClient ID: :client_id\nAmount: :amount ETB\nRefNo: :ref_num\n",
 
     'unicash_enterp_list' => "Please select an enterprise :enterprises",
-    'derash_billers_list' => "Please select a biller :billers",
-    'ethswitch_billers_list' => "Please select a biller :billers",
+    'billers_list' => "Please select a biller :billers",
 
     'pin_mismatch' => "PIN Mismatch",
     'pinset_success'=>"PIN has been set successfully",

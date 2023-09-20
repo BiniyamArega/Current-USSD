@@ -16,16 +16,17 @@ use Robin001\LaravelAmole\AmoleService;
 use Robin001\LaravelAmole\Models\Account;
 use Robin001\LaravelAmole\Models\AirtimeDenomination;
 use Robin001\LaravelAmole\Models\AirtimeProvider;
+use Robin001\LaravelAmole\Models\ContentCategory;
+use Robin001\LaravelAmole\Models\ContentItem;
+use Robin001\LaravelAmole\Models\ContentType;
+use Robin001\LaravelAmole\Models\Customer;
+use Robin001\LaravelAmole\Models\EwalletProviders;
+use Robin001\LaravelAmole\Models\PaymentAction;
 use Robin001\LaravelAmole\Models\Vendor;
 use Robin001\LaravelAmole\Models\VendorItem;
 use Robin001\LaravelAmole\Models\VendorDBiller;
 use Robin001\LaravelAmole\Models\VendorEBiller;
 use Robin001\LaravelAmole\Models\VendorEnterprise;
-use Robin001\LaravelAmole\Models\ContentCategory;
-use Robin001\LaravelAmole\Models\ContentItem;
-use Robin001\LaravelAmole\Models\ContentType;
-use Robin001\LaravelAmole\Models\Customer;
-use Robin001\LaravelAmole\Models\PaymentAction;
 
 class AmoleController extends Controller
 {
@@ -137,8 +138,6 @@ class AmoleController extends Controller
         $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
 
         if(count($accounts)!=count($db_accounts)){
-            logger($db_accounts);
-            logger($accounts);
             Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
         }else{
             Account::updateAccountChanges($account_id,$accounts);
@@ -147,24 +146,18 @@ class AmoleController extends Controller
         if($request->option=='payment'){
             $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('usage_type','O')->orderBy('account_type_id','asc')->get();
-                            logger($accounts);
-            logger($accounts);
         }elseif($request->option=='transfer'){
             $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('transfer_out',1)->orderBy('account_type_id','asc')->get();
-                            logger($accounts);
         }elseif($request->option=='lock'){
             $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('status',"Active")->orderBy('account_type_id','asc')->get();
-                            logger($accounts);
         }elseif($request->option=='locked'){
             $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('status',"Locked")->orderBy('account_type_id','asc')->get();
-                            logger($accounts);
         }elseif($request->option=='all'){
             $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->orderBy('account_type_id','asc')->get();
-                            logger($accounts);
         }
 
         $response = "";
@@ -333,6 +326,15 @@ class AmoleController extends Controller
         catch(\Exception $ex){
             return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
         }
+    }
+
+    public function eWalletProviders(Request $request){
+        $ewallet_providers = EwalletProviders::all();
+        $response = "";
+        foreach ($ewallet_providers as $ewallet_provider){
+                $response .= $ewallet_provider->display_order.". ".$ewallet_provider->provider_short_name."|";
+        }
+        return response()->json(['session_continue'=>1,'response'=>$response]);
     }
 
     public function walletTransfer(Request $request){
@@ -1077,13 +1079,13 @@ class AmoleController extends Controller
             $menu_item = "|".$biller->id.". ".$biller->biller_name;
             if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
                 $response .= "|".env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                $message = __('ussd.ethswitch_billers_list',['billers'=>$response]);
+                $message = __('ussd.billers_list',['billers'=>$response]);
                 return response()->json(['session_continue' => 1, 'response' => $message]);
             } else {
                 $response .= $menu_item;
             }
         }
-        $message = __('ussd.ethswitch_billers_list',['billers'=>$response]);
+        $message = __('ussd.billers_list',['billers'=>$response]);
         return response()->json(['session_continue'=>1,'response'=>$message]);
     }
 
@@ -1335,13 +1337,13 @@ class AmoleController extends Controller
             $menu_item = "|".$biller->id.". ".$biller->biller_name;
             if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
                 $response .= "|".env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                $message = __('ussd.derash_billers_list',['billers'=>$response]);
+                $message = __('ussd.billers_list',['billers'=>$response]);
                 return response()->json(['session_continue' => 1, 'response' => $message]);
             } else {
                 $response .= $menu_item;
             }
         }
-        $message = __('ussd.derash_billers_list',['billers'=>$response]);
+        $message = __('ussd.billers_list',['billers'=>$response]);
         return response()->json(['session_continue'=>1,'response'=>$message]);
     }
 
@@ -1367,7 +1369,7 @@ class AmoleController extends Controller
         $bill_id = $request->bill_id;
         $additional_info=[
             'BODY_VendorAccount'=>$bill_id, //webirr bill-id/wbccode 
-            'BODY_AdditionalInfo1'=>Vendor::UNICASH,
+            'BODY_AdditionalInfo1'=>Vendor::DERASH,
             'BODY_AdditionalInfo2'=>$biller->biller_id
         ];
 
@@ -1634,6 +1636,7 @@ class AmoleController extends Controller
     public function customerCall(Request $request){
 
         $action = $request->action ?? 'help';
+        $device_id = '';
         if($request->transaction_type=="agentLogin" && $action=='resetpin'){
             $reason = "";
             $agent_info = $this->amoleService->AgentDeviceInfo($request->msisdn);

@@ -1,5 +1,5 @@
 id,code ,level,text,action,param1,param2,param3,session_continue
-1,859,1,OrooDigital Menu|1. Airtime|2. Pay Merchant|3. Pay Bills|4. Tickets/Fees|5. Wallet transfer|6. Request OTP|7. Others...,set_data,is_agent,0,,1
+1,859,1,OrooDigital Menu|1. Airtime|2. Pay Merchant|3. Pay Bills|4. Tickets/Fees|5. Wallet transfer|6. Request OTP|7. Others...,set_data,is_agent,0,,0
 2,859,1.1,Who are you buying airtime for?|1. Self|2. Someone else,set_data,transaction_type,airtimeTopUp,,1
 3,859,1.1.1,Please enter the amount you want to buy,get_data,amount,,,1
 4,859,1.1.1.X,XXRESPONSEXX,get_submit,source_account,/getSourceAccounts?option=payment,,1
@@ -291,14 +291,13 @@ id,code ,level,text,action,param1,param2,param3,session_continue
 290,859,4.5.X.X.X.X,Enter Customer mobile number.,get_data,destination_account,,,1
 291,859,4.5.X.X.X.X.X,XXRESPONSEXX,submit,/ticketPayment,,,1
 292,859,4.5.X.X.X.X.X.X,XXRESPONSEXX,get_submit,confirm,/ticketPayment,,0
-293,859,4.6,1. Last 5 Trans|2. Change Language|3. Reset PIN|4. Call Me,set_data,transaction_type,myAmole,,1
+293,859,4.6,1. Last 5 Trans|2. Change Language|3. Call Me,set_data,transaction_type,myAmole,,1
 294,859,4.6.1,XXRESPONSEXX,get_submit,last_trans,/last5Transastions,,1
 295,859,4.6.1.X,XXRESPONSEXX,get_submit,last_trans_detail,/last5Transastions,,0
 296,859,4.6.2,Language Preference|1. Amharic|2. Oromiifa|3. Tigrinya|4. English,get_data,language,,,1
 297,859,4.6.2.X,XXRESPONSEXX,get_submit,language,/languageSet,,0
-298,859,4.6.3,XXRESPONSEXX,submit,/help?action=resetpin,,,0
-299,859,4.6.4,XXRESPONSEXX,submit,/help,,,0
-300,859,5,Welcome to OrooDigital Agency Banking mode.|1. Login|2. Reset PIN,set_data,transaction_type,agentLogin,,1
-301,859,5.1,Please Enter your Agent PIN,get_data,pin,,,1
-302,859,5.1.X,XXRESPONSEXX,submit,/agentLogin,,,0
-303,859,5.2,XXRESPONSEXX,submit,/help?action=resetpin,,,0
+298,859,4.6.3,XXRESPONSEXX,submit,/help,,,0
+299,859,5,Welcome to OrooDigital Agency Banking.|1. Login|2. Reset PIN,set_data,transaction_type,agentLogin,,1
+300,859,5.1,Please Enter your Agent PIN,get_data,pin,,,1
+301,859,5.1.X,XXRESPONSEXX,submit,/agentLogin,,,0
+302,859,5.2,XXRESPONSEXX,submit,/help?action=resetpin,,,0

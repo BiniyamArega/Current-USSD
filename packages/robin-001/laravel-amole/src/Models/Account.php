@@ -4,11 +4,10 @@ namespace Robin001\LaravelAmole\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Account extends Model
 {
-    use HasFactory,SoftDeletes;
+    use HasFactory;
 
     protected $fillable = ['account_type_id','customer_id','account_number','account_open_date','available_balance','status'];
 
@@ -38,6 +37,9 @@ class Account extends Model
     public static function updateCustomerAccounts($customer_id,$accounts,$db_accounts){
         $accs=[];
         //fillup db accounts
+        if(count($accounts) < count($db_accounts)){
+            Account::where('customer_id',$customer_id)->delete();
+        }
         foreach ($accounts as $account){
             $account_type = AccountType::where('product_type',$account->productType)->first();
             if(!isset($account_type->id)){
@@ -60,13 +62,24 @@ class Account extends Model
                     'account_open_date' => $account->accountOpenDate
                 ]);
             }else{
-                Account::insert([
-                    'account_type_id' =>$account_type->id,
-                    'customer_id' => $customer_id,
-                    'account_number' => $account->accountNumber,
-                    'status' => $account->status,
-                    'account_open_date' => $account->accountOpenDate
-                ]);
+                $account_found = 0;
+                foreach ($db_accounts as $db_account){
+                    if($db_account->account_type_id == $account_type->id){
+                        $account_found = 1;
+                        break;
+                    }else{
+                        continue;
+                    }
+                }
+                if($account_found == 0){
+                    Account::insert([
+                        'account_type_id' =>$account_type->id,
+                        'customer_id' => $customer_id,
+                        'account_number' => $account->accountNumber,
+                        'status' => $account->status,
+                        'account_open_date' => $account->accountOpenDate
+                    ]);
+                }
             }
             // $accs[] = [
             //     'account_type_id' => $account_type->id,
