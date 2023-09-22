@@ -1,16 +1,16 @@
 <?php
 return [
-    'service_url' => env('AMOLE_SERVICE_URL'),
+    'service_url' => env('FETTAN_SERVICE_URL'),
 
-    'pay_url' => env('AMOLE_PAY_URL'),
+    'pay_url' => env('FETTAN_PAY_URL'),
 
-    'username'=>env('AMOLE_USERNAME'),
+    'username'=>env('FETTAN_USERNAME'),
 
-    'password'=>env('AMOLE_PASSWORD'),
+    'password'=>env('FETTAN_PASSWORD'),
 
-    'signature'=>env('AMOLE_SIGNATURE'),
+    'signature'=>env('FETTAN_SIGNATURE'),
 
-    'application_id'=>env('AMOLE_APPLICATION_ID'),
+    'application_id'=>env('FETTAN_APPLICATION_ID'),
 
-    'merchant_id'=>env('AMOLE_MERCHANT_ID')
+    'merchant_id'=>env('FETTAN_MERCHANT_ID')
 ];
