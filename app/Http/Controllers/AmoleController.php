@@ -592,7 +592,7 @@ class AmoleController extends Controller
                 $provider = AirtimeProvider::where('id',$request->provider)->firstOrFail();
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $vendor_account = $provider->vendor_account??'ETC';
@@ -977,7 +977,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
 
@@ -1043,7 +1043,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,number_format($total_payment),$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1142,7 +1142,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1206,7 +1206,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1300,7 +1300,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             logger($customer_account);
@@ -1402,7 +1402,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1419,7 +1419,7 @@ class AmoleController extends Controller
         try{
             $bill = $this->amoleService->guzoGoLookup($request->pnr);
             if((int)$bill['TotalAmount'] != 0){
-                $response = $bill['Line1']."|".$bill['Line4']."|".$bill['Line5']."|".$bill['Line9']."|"."1. Coninue | 2. Cancel";
+                $response = $bill['Line1']."|".$bill['Line3']."|".$bill['Line4']."|".$bill['Line6']."|".$bill['Line10']."|"."1. Continue | 2. Cancel";
                 return response()->json(['session_continue' => 1, 'response' => $response]);
             }else{
                 return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
@@ -1466,7 +1466,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1531,7 +1531,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
@@ -1593,7 +1593,7 @@ class AmoleController extends Controller
                 $request->pin=null;
             }
             if(isset($request->source_account)){
-                $accounts = Account::where('customer_id',$request->msisdn)->get();
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);

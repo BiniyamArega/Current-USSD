@@ -131,8 +131,34 @@ class UssdController extends Controller
                    $response = UssdMenu::goToLevel($ussd_request->id,env('AGENT_LOGIN'));
                }
                else{
-                    $response['message'] = __("ussd.not_agent");
-                    //Customer Logic Here ........
+                $customer = $amoleService->customerGet($MSISDN);
+                Customer::updateOrcreate(['mobile_tel'=>$MSISDN],[
+                    'mobile_tel'=>$MSISDN,
+                    'first_name'=>$customer->firstName,
+                    'second_name'=>$customer->secondName,
+                    'email'=>$customer->email ?? '',
+                    'city'=>$customer->city ?? '',
+                    'address1'=>$customer->address1 ?? '',
+                    'id_number'=>$customer->iDNumber ?? '',
+                    'loyalty_id_number'=>$customer->loyaltyIDNumber ?? '',
+                    'country'=>$customer->country ?? '',
+                    'ext_key1'=>$customer->extKey1 ?? '',
+                    'ext_key2'=>$customer->extKey2 ?? '',
+                    'ext_key3'=>$customer->extKey2 ?? '',
+                    'pin_status'=>true,
+                    'language'=>$customer->language
+                ]);
+                if(isset($customer->fettanUSSD)){
+                    if($customer->fettanUSSD=="Y"){
+                        $response['message'] = __("ussd.greeting",["name"=>$customer->firstName]).'|'.$response['message'];
+                    }
+                    else{
+                        $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_EXISTING'));
+                    }
+                }
+                else{
+                    $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
+                }
                }
                
            }
