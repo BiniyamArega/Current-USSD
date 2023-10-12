@@ -380,13 +380,22 @@ class AmoleController extends Controller
         $amount = $request->amount;
 
         if(strval($request->payment_action)==PaymentAction::DEPOSIT){
-            $message = __('ussd.cashin_confirm',['amount'=>$amount,'recipient'=>$customer_id]);
+            $customer = $this->amoleService->customerGet($customer_id);
+            $customer_name = $customer->firstName." ".$customer->secondName;
+            $message = __('ussd.cashin_confirm',['amount'=>$amount,'recipient'=>$customer_name]);
             $description = "CASH-IN through USSD Agency Banking";
             $trx_type = "CASH-IN";
             $request->pin=null;
         }
         elseif(strval($request->payment_action)==PaymentAction::WITHDRAWAL){
-            $message = __('ussd.cashout_confirm',['amount'=>$amount,'recipient'=>$customer_id]);
+            try{
+                $customer = $this->amoleService->customerGet($customer_id);
+            }catch(\Exception $e){
+                $customer = $this->amoleService->customerGet($customer_id);
+                return response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+            }
+            $customer_name = $customer->firstName." ".$customer->secondName;
+            $message = __('ussd.cashout_confirm',['amount'=>$amount,'recipient'=>$customer_name]);
             $description = "CASH-OUT through USSD Agency Banking";
             $trx_type = "CASH-OUT";
         }
@@ -426,7 +435,6 @@ class AmoleController extends Controller
         }
 
     }
-
 
     public function payMerchant(Request $request){
 
@@ -1303,7 +1311,6 @@ class AmoleController extends Controller
                 $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
-            logger($customer_account);
             $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
             $response=__('ussd.unicash_success',['ref_id'=>$ref_id,'date'=>$date,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);

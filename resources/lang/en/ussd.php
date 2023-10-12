@@ -61,8 +61,8 @@ return[
     'invalid_agent'=>'Invalid agent account',
     'otp_success'=>'Your OTP is :otp',
     'otp_fail'=>'OTP not sent',
-    'cashin_confirm'=>"Cash-In\nAmount: :amount ETB\nAccount: :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
-    'cashout_confirm'=>"Cash-Out\nAmount: :amount ETB\nAccount: :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
+    'cashin_confirm'=>"Cash-In\nAmount: :amount ETB\nCustomer: :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
+    'cashout_confirm'=>"Cash-Out\nAmount: :amount ETB\nCustomer: :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'cashinout_success'=>"Success!\n:type\nAccount: :recipient\nAmount: :amount\nRefNo: :ref_num",
-    'comming_soon'=>"This service is comming soon!Thank you for using ".env('APP_NAME')
+    'comming_soon'=>"This service is comming soon!Thank you for using ".env('APP_NAME'),
     ];

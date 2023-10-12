@@ -10,8 +10,8 @@ class PaymentAction extends Model
 {
     use HasFactory,SoftDeletes;
     const SALE ='01';
-    const  DEPOSIT = '02';
-    const  REFUND = '03';
+    const DEPOSIT = '02';
+    const REFUND = '03';
     const WITHDRAWAL ='05';
     const AUTHORIZATION ='09';
     const AIRTIME_TOPUP ='20';

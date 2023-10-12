@@ -61,8 +61,12 @@ class AmoleService
     public function customerGet($customerId): Customer
     {
         $this->data['BODY_ServiceRequest'] = "<Service>CustomerGet</Service><KeyValue>$customerId</KeyValue>";
-
-        return new Customer($this->callAmole($this->data)['BODY_ServiceResponse']);
+        $response = $this->callAmole($this->data);
+        if($response['MSG_ErrorCode'] == '00001'){
+            return new Customer($response['BODY_ServiceResponse']);
+        }else{
+            return $response;
+        }
     }
 
     public function customerAdd($customer): Customer
