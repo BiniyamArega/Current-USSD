@@ -604,12 +604,14 @@ class AmoleController extends Controller
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
             $vendor_account = $provider->vendor_account??'ETC';
+            $topup_type = $vendor_account != 'ETC' ? 'R' : 'B';
             $response = $this->amolePay->airtimeTopUp(
                 $request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,
                 $amount,
                 $add_info,
                 $request->pin,
-                $vendor_account
+                $vendor_account,
+                $topup_type
             );
         //  return [$response->hdrReferenceNumber];
             return response()->json(['session_continue'=>0,'response'=>__('ussd.airtime_success',['amount'=>$amount,'ref_num'=>$response->hdrReferenceNumber,'recipient'=>$recipient])]);
@@ -1031,7 +1033,7 @@ class AmoleController extends Controller
         }
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_canal',['package'=>$package,'amount'=>number_format($total_payment),'fees'=>number_format($service_fee)]);
+            $message = __('ussd.confirm_canal',['package'=>$package,'amount'=>$total_payment,'fees'=>$service_fee]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -1054,7 +1056,7 @@ class AmoleController extends Controller
                 $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
                 $customer_account = $accounts[((int)$request->source_account)-1];
             }
-            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,number_format($total_payment),$request->is_agent==0 ? $request->pin:null,$additional_info);
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
 
             $response=__('ussd.canal_success',['package'=>$package,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);

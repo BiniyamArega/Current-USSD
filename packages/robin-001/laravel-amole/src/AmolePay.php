@@ -99,7 +99,7 @@ class AmolePay
         return new TransactionResponse($json[0]);
     }
 
-    public function airtimeTopUp($customer_id,$amount ,$add_info=[],$pin=null,$vendor_account):TransactionResponse{
+    public function airtimeTopUp($customer_id,$amount ,$add_info=[],$pin=null,$vendor_account,$topup_type):TransactionResponse{
         //additional info2 is the number of the receipient if buying for other
         logger($this->headers);
 
@@ -111,7 +111,7 @@ class AmolePay
             'BODY_AmoleMerchantID'=>config('amole.merchant_id'),
             'BODY_OrderDescription'=>__FUNCTION__,
             'BODY_VendorAccount'=>$vendor_account,
-            'BODY_AdditionalInfo1'=>'B',
+            'BODY_AdditionalInfo1'=>$topup_type,
         ]+$add_info;
 
 
