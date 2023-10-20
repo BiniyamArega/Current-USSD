@@ -133,6 +133,12 @@ class AmoleService
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
     }
 
+    public function nameLookup($destiantion_account, $bank_id = '')
+    {
+        $this->data['BODY_ServiceRequest'] = "<Service>NameLookup</Service><KeyValue>".$destiantion_account."</KeyValue><DestBankID>".$bank_id."</DestBank>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
     public function contentGetTypes($language = 'EN')
     {
         $this->data['BODY_ServiceRequest'] = "<Service>ContentGetTypes</Service><Language>" . $language . "</Language>";

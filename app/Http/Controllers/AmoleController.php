@@ -341,7 +341,8 @@ class AmoleController extends Controller
     public function walletTransfer(Request $request){
 
         if(!isset($request->confirm)){//display confirmation message
-            $message = __('ussd.confirm_send',['amount'=>$request->amount,'recipient'=>$request->destination_account]);
+            $customer_name = $this->amoleService->nameLookup($request->destination_account);
+            $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$customer_name["Name"]]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
 
@@ -375,7 +376,13 @@ class AmoleController extends Controller
                 $dest_account = $accounts[((int)$request->dest_account_choice)-1];
                 $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$dest_account["short_name"].'['.$dest_account["account_number"].']']);
             }else{
-                $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$request->destination_account]);
+                if(isset($request->destination_bank)){
+                    $bank = TransferBank::where('id',$request->destination_bank)->firstOrFail();
+                    $customer_name = $this->amoleService->nameLookup($request->destination_account,$bank->bank_id);
+                }else{
+                    $customer_name = $this->amoleService->nameLookup($request->destination_account);
+                }
+                $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$customer_name["Name"]]);
             }
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
