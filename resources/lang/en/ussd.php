@@ -10,6 +10,7 @@ return[
     'unlock_source' => "Please select an account you would like to unlock.\n:source_account",
     'payment_source' => "Please select account from which you would like to pay.\n:source_account",
     'transfer_source' => "Select source account\n:source_account",
+    'transfer_destination' => "Select destination account\n:destination_account",
     
     'confirm_send' => "Send :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_transfer' => "Transfer :amount ETB to :recipient.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
@@ -30,7 +31,8 @@ return[
     'payment_success' => "Tansaction Successful!\nAmount: :amount ETB\nRecipient :recipient.\n",
     'payment_failed' => "Tansaction Failed!\n:error",
     'send_success' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nNew Balance: :balance",
-    'transfer_success' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\n:src_acc\nNew Balance: :src_balance\n:dest_acc\nNew Balance: :dest_balance",
+    'transfer_success1' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nSource : :src_acc\nNew Balance: :src_balance\nDestination : :dest_acc\nNew Balance: :dest_balance",
+    'transfer_success2' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nSource : :src_acc\nNew Balance: :src_balance\nExt. Bank RefNo: :extbankrefno",
     
     'airtime_success' => "Airtime TopUp Successful!\nRefNo: :ref_num\nRecipient: :recipient\nAmount: :amount ETB",
     'merchant_success' => "Payment Successful!\nRefNo: :ref_num\nMerchant: :merchant_id\nAmount: :amount ETB",
@@ -51,6 +53,7 @@ return[
 
     'unicash_enterp_list' => "Please select an enterprise :enterprises",
     'billers_list' => "Please select a biller :billers",
+    'banks_list' => "Select source account :banks",
 
     'pin_mismatch' => "PIN Mismatch",
     'pinset_success'=>"PIN has been set successfully",

@@ -22,6 +22,7 @@ use Robin001\LaravelAmole\Models\ContentType;
 use Robin001\LaravelAmole\Models\Customer;
 use Robin001\LaravelAmole\Models\EwalletProviders;
 use Robin001\LaravelAmole\Models\PaymentAction;
+use Robin001\LaravelAmole\Models\TransferBank;
 use Robin001\LaravelAmole\Models\Vendor;
 use Robin001\LaravelAmole\Models\VendorItem;
 use Robin001\LaravelAmole\Models\VendorDBiller;
@@ -144,19 +145,19 @@ class AmoleController extends Controller
         }
 
         if($request->option=='payment'){
-            $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
+            $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('usage_type','O')->orderBy('account_type_id','asc')->get();
         }elseif($request->option=='transfer'){
-            $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
+            $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('transfer_out',1)->orderBy('account_type_id','asc')->get();
         }elseif($request->option=='lock'){
-            $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
+            $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('status',"Active")->orderBy('account_type_id','asc')->get();
         }elseif($request->option=='locked'){
-            $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
+            $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->where('status',"Locked")->orderBy('account_type_id','asc')->get();
         }elseif($request->option=='all'){
-            $accounts = DB::table('accounts')->leftJoin('account_types','accounts.account_type_id','=','account_types.id')
+            $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')
                             ->where('customer_id',$account_id)->orderBy('account_type_id','asc')->get();
         }
 
@@ -173,7 +174,7 @@ class AmoleController extends Controller
         }elseif($request->option=='payment'){
             return response()->json(['session_continue'=>1,'response'=>__('ussd.payment_source',['source_account'=>$response])]);
         }elseif($request->option=='transfer'){
-            return response()->json(['session_continue'=>1,'response'=>__('ussd.transfer_source',['source_account'=>$response])]);
+            return response()->json(['session_continue'=>1,'response'=>$response]);
         }elseif($request->option=='lock'){
             return response()->json(['session_continue'=>1,'response'=>__('ussd.lock_source',['source_account'=>$response])]);
         }elseif($request->option=='locked'){
@@ -181,7 +182,7 @@ class AmoleController extends Controller
         }
     }
 
-    public function getDestinationAccount(Request $request){
+    public function getDestinationAccounts(Request $request){
         $accounts = "";
         $account_id = "";
         if($request->is_agent==1){
@@ -190,20 +191,20 @@ class AmoleController extends Controller
         }else{
             $account_id = UssdMenu::formatMSISDN($request->msisdn);
         }
-        $accounts = Account::where('customer_id',$account_id)->with('account_type')->orderBy('account_type_id','asc')->get();
+
+        $prev_selected = ((int)$request->source_account)-1;
+
+        $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')
+                            ->where('customer_id',$account_id)->where('transfer_out',1)->orderBy('account_type_id','asc')->get()->toArray();
+        array_splice($accounts, $prev_selected, 1);
+                            
         $response = "";
         $display_order = 1;
-        $index = 1;
         foreach($accounts as $account){
-            if($index == $request->source_account){
-                $index++;
-                continue;
-            }else{
-                $response.=$display_order.". ".$account->account_type->short_name."[".$account->account_number."]|";
-                $display_order++;
-            }
-            $index++;
+            $response.=$display_order.". ".$account["short_name"]."[".$account["account_number"]."]|";
+            $display_order++;
         }
+
         return response()->json(['session_continue'=>1,'response'=>$response]);
     }
 
@@ -365,12 +366,112 @@ class AmoleController extends Controller
 
     }
 
-    public function walletProvder(Request $request){
-        return  response()->json(['session_continue'=>0,'response'=>__('ussd.comming_soon')]);
+    public function transferFunds(Request $request){
+
+        if(!isset($request->confirm)){//display confirmation message
+            if(isset($request->dest_account_choice)){
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('transfer_out',1)->get()->toArray();
+                array_splice($accounts, ((int)$request->source_account)-1, 1);
+                $dest_account = $accounts[((int)$request->dest_account_choice)-1];
+                $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$dest_account["short_name"].'['.$dest_account["account_number"].']']);
+            }else{
+                $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$request->destination_account]);
+            }
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+        try {
+            $src_account = '';
+            $dest_account = '';
+            $pin = $request->pin??'';
+            $bank_id = '';
+            if($request->option=='own_account'){
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('transfer_out',1)->get();
+                $src_account = $accounts[((int)$request->source_account)-1]->account_number;
+    
+                $accts = $accounts->toArray();
+                array_splice($accts, ((int)$request->source_account)-1, 1);
+                $dest_account = $accts[((int)$request->dest_account_choice)-1]["account_number"];
+            }else if($request->option=='this_bank'){
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('transfer_out',1)->get();
+                $src_account = $accounts[((int)$request->source_account)-1]->account_number;
+                $dest_account = $request->destination_account;
+            }else if($request->option=='other_bank'){
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('transfer_out',1)->get();
+                $src_account = $accounts[((int)$request->source_account)-1]->account_number;
+                $bank = TransferBank::where('id',$request->destination_bank)->firstOrFail();
+                $bank_id = $bank->bank_id;
+                $dest_account = $request->destination_account;
+            }
+
+
+            if($request->option=='own_account'||$request->option=='this_bank'){
+                $transfer = $this->amoleService->transfer($src_account, $dest_account, $pin, $request->amount, $bank_id);
+                $ref_num = $transfer['HDR_ReferenceNumber'];
+                $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
+                $src_account_name = $transfer['BODY_ServiceResponse']['SourceAccountName'];
+                $src_balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+                $dest_account_name = $transfer['BODY_ServiceResponse']['DestAccountName'];
+                $dest_balance = $transfer['BODY_ServiceResponse']['DestNewBalance'];
+
+                $response = __('ussd.transfer_success1',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'src_acc'=>$src_account_name,'src_balance'=>$src_balance,'dest_acc'=>$dest_account_name,'dest_balance'=>$dest_balance]);
+            }elseif($request->option=='other_bank'){
+                $transfer = $this->amoleService->transfer($src_account, $dest_account, $pin, $request->amount, $bank_id);
+                $ref_num = $transfer['HDR_ReferenceNumber'];
+                $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
+                $src_account_name = $transfer['BODY_ServiceResponse']['SourceAccountName'];
+                $src_balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+                $ext_bank_refno = $transfer['BODY_ServiceResponse']['ExtBankRefNo'];
+
+                $response = __('ussd.transfer_success2',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'src_acc'=>$src_account_name,'src_balance'=>$src_balance,'extbankrefno'=>$ext_bank_refno]);
+            }
+            
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch (\Exception $e){
+            logger($e);
+            return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
+        }
     }
 
-    public function destinationBank(Request $request){
-        return  response()->json(['session_continue'=>0,'response'=>__('ussd.comming_soon')]);
+    public function destinationBanks(Request $request){
+        $destination_banks = $this->amoleService->transferBanks()['Banks'];
+        logger("Destination Banks = ");
+        logger($destination_banks);
+        if (count($destination_banks) != TransferBank::all()->count()) {
+            DB::statement("SET foreign_key_checks=0");
+            TransferBank::truncate();
+            DB::statement("SET foreign_key_checks=1");
+        }
+        $index = 1;
+        foreach($destination_banks as $detination_bank){
+            TransferBank::updateOrcreate(['id'=>$index],[
+                'bank_name'=>$detination_bank['Name'],
+                'bank_id'=>$detination_bank['BankID'],
+                'institution_id'=>$detination_bank['InstitutionID'],
+                'transfer_enabled'=>$detination_bank['TransferEnabled'],
+            ]);
+            $index++;
+        }
+        
+        $banks = TransferBank::all();
+        $response = '';
+        foreach ($banks as $bank) {
+            $menu_item = "|".$bank->id.". ".$bank->bank_name;
+            if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                $response .= "|".env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+                $message = __('ussd.banks_list',['banks'=>$response]);
+                return response()->json(['session_continue' => 1, 'response' => $message]);
+            } else {
+                $response .= $menu_item;
+            }
+        }
+        $message = __('ussd.banks_list',['banks'=>$response]);
+        return response()->json(['session_continue'=>1,'response'=>$message]);
     }
 
     public function makePayment(Request $request){
@@ -480,47 +581,6 @@ class AmoleController extends Controller
             return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
         }
 
-    }
-
-    public function transferFunds(Request $request){
-
-        if(!isset($request->confirm)){//display confirmation message
-            $accounts = Account::where('customer_id',$request->msisdn)->with('account_type')->where('account_type_id',$request->destination_account)->orderBy('account_type_id','asc')->get();
-            $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$accounts['0']->account_type->short_name.'['.$accounts['0']->account_number.']']);
-            return response()->json(['session_continue'=>1,'response'=>$message]);
-        }
-
-        if($request->confirm!=env('CONFIRM_DIGIT')){
-            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
-        }
-
-        try {
-            $src_account = '';
-            $dest_account = '';
-            $accounts = Account::where('customer_id',$request->msisdn)->with('account_type')->orderBy('account_type_id','asc')->get();
-            foreach($accounts as $account){
-                if($account->account_type->id == $request->source_account){
-                    $src_account = $account->account_number;
-                }
-                if($account->account_type->id == $request->destination_account){
-                    $dest_account = $account->account_number;
-                }
-            }
-
-            $transfer = $this->amoleService->transfer($src_account, $dest_account, $request->amount);
-            $ref_num = $transfer['HDR_ReferenceNumber'];
-            $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
-            $src_account_name = $transfer['BODY_ServiceResponse']['SourceAccountName'];
-            $src_balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
-            $dest_account_name = $transfer['BODY_ServiceResponse']['DestAccountName'];
-            $dest_balance = $transfer['BODY_ServiceResponse']['DestNewBalance'];
-
-            $response = __('ussd.transfer_success',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'src_acc'=>$src_account_name,'src_balance'=>$src_balance,'dest_acc'=>$dest_account_name,'dest_balance'=>$dest_balance]);
-            return  response()->json(['session_continue'=>0,'response'=>$response]);
-        }
-        catch (\Exception $e){
-            return response()->json(['session_continue' => 0, 'response' => $e->getMessage()]);
-        }
     }
 
     public function payBills(Request $request){

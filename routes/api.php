@@ -31,6 +31,7 @@ Route::post('last5Transastions',[\App\Http\Controllers\AmoleController::class,'l
 Route::match(['get','post'],'walletTransfer',[\App\Http\Controllers\AmoleController::class,'walletTransfer']);
 Route::post('payMerchant',[\App\Http\Controllers\AmoleController::class,'payMerchant']);
 Route::post('transferFunds',[\App\Http\Controllers\AmoleController::class,'transferFunds']);
+Route::post('destinationBanks',[\App\Http\Controllers\AmoleController::class,'destinationBanks']);
 Route::post('payBills',[\App\Http\Controllers\AmoleController::class,'payBills']);
 Route::post('airtimeTopUp',[\App\Http\Controllers\AmoleController::class,'airtimeTopUp']);
 Route::post('airtimeGetPIN',[\App\Http\Controllers\AmoleController::class,'airtimeGetPIN']);

@@ -115,8 +115,8 @@ class AmoleService
         return $accounts;
     }
 
-    public function transfer($source_account, $destiantion_account, $amount){
-        $this->data['BODY_ServiceRequest'] = "<Service>Transfer</Service><SourceAccount>".$source_account."</SourceAccount><DestAccount>".$destiantion_account."</DestAccount><Amount>".$amount."</Amount>";
+    public function transfer($source_account, $destiantion_account, $pin, $amount, $bank_id){
+        $this->data['BODY_ServiceRequest'] = "<Service>Transfer</Service><SourceAccount>".$source_account."</SourceAccount><DestAccount>".$destiantion_account."</DestAccount><Amount>".$amount."</Amount><PIN>".$pin."</PIN><DestBankID>".$bank_id."</DestBank>";
         return $this->callAmole($this->data);
     }
 
@@ -125,6 +125,12 @@ class AmoleService
     {
         $this->data['BODY_ServiceRequest'] = "<Service>TransferP2P</Service><MerchantID>" . config('amole.merchant_id') . "</MerchantID><SourceAccount>" . $customer_id . "</SourceAccount><OTP>" . $pin . "</OTP><DestMobile>" . $destiantion_account . "</DestMobile><Amount>" . $amount . "</Amount>";
         return $this->callAmole($this->data);
+    }
+
+    public function transferBanks()
+    {
+        $this->data['BODY_ServiceRequest'] = "<Service>TransferBanks</Service><IncludeAllBanks>N</IncludeAllBanks>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
     }
 
     public function contentGetTypes($language = 'EN')
