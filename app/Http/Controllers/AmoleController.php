@@ -293,11 +293,15 @@ class AmoleController extends Controller
                 Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
             }
             if (isset($request->last_trans)) {
-                $account = Account::where('customer_id', $account_id)->first();
-                // return $account;
+                if (isset($request->source_account)) {
+                    $accounts = Account::where('customer_id',$account_id)->get();
+                    $account = $accounts[((int)$request->source_account)-1];
+                }else{
+                    $account = Account::where('customer_id', $account_id)->first();
+                }
             }
             $account_detail = $this->amoleService->accountGet($account->account_number,$merchant_flag);
-            //return $balance;
+
             $transactions = $account_detail->last5Trans;
             if(isset($request->last_trans_detail)){
                 $trans_detail = '';
