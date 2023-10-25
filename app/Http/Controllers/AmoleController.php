@@ -241,34 +241,34 @@ class AmoleController extends Controller
         return response()->json(['session_continue'=>1,'response'=>$response]);
     }
 
-    public function accountBalance(Request $request){
-        $account_id = '';
-        $account = '';
-        $merchant_flag = '';
-        try {
-        if($request->is_agent==1){
-            $merchant_flag = false;
-            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
-            $account_id = $agent->device_id;
-        }else{
-            $merchant_flag = false;
-            $account_id = UssdMenu::formatMSISDN($request->msisdn);
-        }
+    // public function accountBalance(Request $request){
+    //     $account_id = '';
+    //     $account = '';
+    //     $merchant_flag = '';
+    //     try {
+    //     if($request->is_agent==1){
+    //         $merchant_flag = false;
+    //         $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+    //         $account_id = $agent->device_id;
+    //     }else{
+    //         $merchant_flag = false;
+    //         $account_id = UssdMenu::formatMSISDN($request->msisdn);
+    //     }
 
 
-        if (isset($request->account)) {
-            $accounts = Account::where('customer_id',$account_id)->get();
-            $account = $accounts[((int)$request->account)-1];
-        }
+    //     if (isset($request->account)) {
+    //         $accounts = Account::where('customer_id',$account_id)->get();
+    //         $account = $accounts[((int)$request->account)-1];
+    //     }
 
-        $balance = $this->amoleService->accountGet($account->account_number,$merchant_flag);
-        $response = $balance->name . "|Acc #:" . $balance->accountNumber . "|Cust ID: " . $request->msisdn . "|Bal:" . $balance->availableBalance . "ETB";
-        return response()->json(['session_continue' => 0, 'response' => $response]);
-        }
-        catch(\Exception $ex){
-            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
-        }
-    }
+    //     $balance = $this->amoleService->accountGet($account->account_number,$merchant_flag);
+    //     $response = $balance->name . "|Acc #:" . $balance->accountNumber . "|Cust ID: " . $request->msisdn . "|Bal:" . $balance->availableBalance . "ETB";
+    //     return response()->json(['session_continue' => 0, 'response' => $response]);
+    //     }
+    //     catch(\Exception $ex){
+    //         return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+    //     }
+    // }
 
     public function last5Transastions(Request $request){
         $account_id = '';
@@ -994,32 +994,60 @@ class AmoleController extends Controller
         return response()->json(['session_continue'=>0,'response'=>$response]);
     }
 
-    public function dstvCatalog(){
+    public function dstvCatalog(Request $request){
         $catalog =  $this->amoleService->dstvCatalog()['DStvCatalog'];
         $vendor = Vendor::where('vendor_code',Vendor::DSTV)->first();
         $items = VendorItem::where('vendor_code',$vendor->id)->get();
-        //return ['catalog'=>count($catalog),'items'=>count($items)];
+
         if(count($catalog)!=count($items)){
             VendorItem::where('vendor_code',$vendor->id)->delete();
-            $display_order=1;
-            foreach($catalog as $product){
-                VendorItem::create([
-                    'vendor_code'=>$vendor->id,
-                    'display_order'=>$display_order,
-                    'name'=>$product['Product'],
-                    'code'=>$product['ProductCode'],
-                    'monthly_price'=>$product['MonthlyPrice'],
-                    'yearly_price'=>$product['YearlyPrice']
+        }
+        $display_order=1;
+        foreach($catalog as $product){
+            VendorItem::updateOrcreate(['vendor_code'=>$vendor->id,'display_order'=>$display_order],[
+                'vendor_code'=>$vendor->id,
+                'display_order'=>$display_order,
+                'name'=>$product['Product'],
+                'code'=>$product['ProductCode'],
+                'monthly_price'=>$product['MonthlyPrice'],
+                'yearly_price'=>$product['YearlyPrice']
 
-                ]);
-                $display_order++;
+            ]);
+            $display_order++;
+        }
+
+        $catalog = VendorItem::where('vendor_code',$vendor->id)->orderBy('display_order','asc')->get();
+
+        $pages = [];
+        $page = '';
+        foreach ($catalog as $items) {
+            $menu_item = $items->display_order . ". " . $items->name . "|";
+            if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                array_push($pages, $page);
+                $page = '';
+                $page .= $menu_item;
+            } else {
+                $page .= $menu_item;
             }
         }
-      // return VendorItem::where('vendor_code',$vendor->id)->orderBy('display_order','asc')->get();
+        if($page != ''){
+            array_push($pages, $page);
+        }
+
+        $response = '';
+        if(count($pages)==1){
+            $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+        }elseif(count($pages)!=1 && $request->page==1){
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+        }elseif(count($pages)==$request->page){
+            $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+        }else{
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+        }
+        return response()->json(['session_continue'=>1,'response'=>$response]);
     }
 
     public function dstvBillLookup(Request $request){
-        $catalog_update = $this->dstvCatalog();
         $additional_info=[
             'BODY_AdditionalInfo1'=>Vendor::DSTV,
             'BODY_VendorAccount'=>$request->card_number,//dstv account number
@@ -1027,14 +1055,12 @@ class AmoleController extends Controller
         $additional_info['BODY_AdditionalInfo2']=$request->product;
         $additional_info['BODY_AdditionalInfo3']=$request->quantity;
         $bill = $this->amolePay->billLookup($request->msisdn,$additional_info);
-      //$bill = $this->amoleService->dstvBillLookUp($request->card_number);
-      return [$bill];
+
+        return [$bill];
 
     }
 
     public function dstvPayment(Request $request){
-        $catalog_update = $this->dstvCatalog();
-
         $msisdn = UssdMenu::formatMSISDN($request->msisdn);
         $card_number = $request->card_number;
         $quantity = $request->quantity ??1;

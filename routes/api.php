@@ -26,7 +26,7 @@ Route::post('getCustomer',[\App\Http\Controllers\AmoleController::class,'getCust
 Route::post('getAccounts',[\App\Http\Controllers\AmoleController::class,'getAccounts']);
 Route::post('getSourceAccounts',[\App\Http\Controllers\AmoleController::class,'getSourceAccounts']);
 Route::post('getDestinationAccounts',[\App\Http\Controllers\AmoleController::class,'getDestinationAccounts']);
-Route::post('accountBalance',[\App\Http\Controllers\AmoleController::class,'accountBalance']);
+// Route::post('accountBalance',[\App\Http\Controllers\AmoleController::class,'accountBalance']);
 Route::post('last5Transastions',[\App\Http\Controllers\AmoleController::class,'last5Transastions']);
 Route::match(['get','post'],'walletTransfer',[\App\Http\Controllers\AmoleController::class,'walletTransfer']);
 Route::post('payMerchant',[\App\Http\Controllers\AmoleController::class,'payMerchant']);
