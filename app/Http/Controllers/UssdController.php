@@ -76,7 +76,6 @@ class UssdController extends Controller
             else{//new request with a long string
 
                 $request_params = explode("*",$USSDRequestString);
-
                 //create a new ussd request
                 $ussd_request = new UssdRequest();
                 $ussd_request->network=env('DEFAULT_NETWORK');
@@ -90,6 +89,7 @@ class UssdController extends Controller
                 $ussd_message = new UssdMessage();
                 $ussd_message->request_id=$ussd_request->id;
                 $ussd_message->save();
+
                 $response=UssdMenu::handleRequest($ussd_message->id);
                 // iterate over the request params providing them as the request message
                 foreach ($request_params as $request_param){
@@ -97,6 +97,7 @@ class UssdController extends Controller
                     $ussd_message->request_id=$ussd_request->id;
                     $ussd_message->message=$request_param;
                     $ussd_message->save();
+
                     $response=UssdMenu::handleRequest($ussd_message->id);
                 }
                 $action="end";
@@ -104,18 +105,15 @@ class UssdController extends Controller
                     $action="request";
                 }
                 return UssdMenu::prepareUssdResponse($TransactionId,$response['message'],$action);
-
             }
-
-
         }
         $response=UssdMenu::handleRequest($ussd_message->id);
         $action="end";
 
 
 
-       if(!filter_var($USSDResponse,FILTER_VALIDATE_BOOLEAN)){//if this is a first request in the session USSDResponse=false
-           try{
+        if(!filter_var($USSDResponse,FILTER_VALIDATE_BOOLEAN)){//if this is a first request in the session USSDResponse=false
+            try{
                 //check if agent
                 $agent = $amoleService->agentDeviceInfo($MSISDN);
                 if($agent['AgentStatus']=="1"){
@@ -128,54 +126,53 @@ class UssdController extends Controller
                         'active'=>$agent['Active'],
                         'agent_pin'=>Hash::make($agent['AgentPIN'])
                     ]);
-                   $response = UssdMenu::goToLevel($ussd_request->id,env('AGENT_LOGIN'));
-               }
-               else{
-                $customer = $amoleService->customerGet($MSISDN);
-                Customer::updateOrcreate(['mobile_tel'=>$MSISDN],[
-                    'mobile_tel'=>$MSISDN,
-                    'first_name'=>$customer->firstName,
-                    'second_name'=>$customer->secondName,
-                    'email'=>$customer->email ?? '',
-                    'city'=>$customer->city ?? '',
-                    'address1'=>$customer->address1 ?? '',
-                    'id_number'=>$customer->iDNumber ?? '',
-                    'loyalty_id_number'=>$customer->loyaltyIDNumber ?? '',
-                    'country'=>$customer->country ?? '',
-                    'ext_key1'=>$customer->extKey1 ?? '',
-                    'ext_key2'=>$customer->extKey2 ?? '',
-                    'ext_key3'=>$customer->extKey2 ?? '',
-                    'pin_status'=>true,
-                    'language'=>$customer->language
-                ]);
-                if(isset($customer->fettanUSSD)){
-                    if($customer->fettanUSSD=="Y"){
-                        $response['message'] = __("ussd.greeting",["name"=>$customer->firstName]).'|'.$response['message'];
+                    $response = UssdMenu::goToLevel($ussd_request->id,env('AGENT_LOGIN'));
+                }else{
+                    $customer = $amoleService->customerGet($MSISDN);
+                    Customer::updateOrcreate(['mobile_tel'=>$MSISDN],[
+                        'mobile_tel'=>$MSISDN,
+                        'first_name'=>$customer->firstName,
+                        'second_name'=>$customer->secondName,
+                        'email'=>$customer->email ?? '',
+                        'city'=>$customer->city ?? '',
+                        'address1'=>$customer->address1 ?? '',
+                        'id_number'=>$customer->iDNumber ?? '',
+                        'loyalty_id_number'=>$customer->loyaltyIDNumber ?? '',
+                        'country'=>$customer->country ?? '',
+                        'ext_key1'=>$customer->extKey1 ?? '',
+                        'ext_key2'=>$customer->extKey2 ?? '',
+                        'ext_key3'=>$customer->extKey2 ?? '',
+                        'pin_status'=>true,
+                        'language'=>$customer->language
+                    ]);
+                    if(isset($customer->fettanUSSD)){
+                        if($customer->fettanUSSD=="Y"){
+                            $response['message'] = __("ussd.greeting",["name"=>$customer->firstName]).'|'.$response['message'];
+                        }
+                        else{
+                            $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_EXISTING'));
+                        }
                     }
                     else{
-                        $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_EXISTING'));
+                        $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
                     }
                 }
-                else{
-                    $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
-                }
-               }
-               
-           }
-           catch (\Exception $ex){
-               if($ex->getCode()==env('CUSTOMER_NOT_FOUND')){
-                   $response =  UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
-               }else if(substr($ex->getMessage(),0,13)=="cURL error 28"){
+                
+            }
+            catch (\Exception $ex){
+                if($ex->getCode()==env('CUSTOMER_NOT_FOUND')){
+                    $response =  UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
+                }else if(substr($ex->getMessage(),0,13)=="cURL error 28"){
                     logger($ex);
                     return UssdMenu::prepareUssdResponse($TransactionId,"Server timeout",'end');
-               }
-               else{
+                }
+                else{
                     logger($ex);
                     return UssdMenu::prepareUssdResponse($TransactionId,$ex->getMessage(),'end');
-               }
+                }
 
-           }
-       }
+            }
+        }
 
         if($response['type']=='continue') {
             $action="request";

@@ -34,8 +34,7 @@ class AmoleController extends Controller
     protected $amoleService;
     protected $amolePay;
 
-    public function __construct()
-    {
+    public function __construct(){
         $this->amoleService = new AmoleService();
         $this->amolePay =  new AmolePay();
     }
@@ -466,16 +465,32 @@ class AmoleController extends Controller
         }
         
         $banks = TransferBank::all();
-        $response = '';
+
+        $pages = [];
+        $page = '';
         foreach ($banks as $bank) {
-            $menu_item = "|".$bank->id.". ".$bank->bank_name;
-            if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
-                $response .= "|".env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
-                $message = __('ussd.banks_list',['banks'=>$response]);
-                return response()->json(['session_continue' => 1, 'response' => $message]);
+            $menu_item = $bank->display_order . ". " . $bank->bank_name . "|";
+            if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                array_push($pages, $page);
+                $page = '';
+                $page .= $menu_item;
             } else {
-                $response .= $menu_item;
+                $page .= $menu_item;
             }
+        }
+        if($page != ''){
+            array_push($pages, $page);
+        }
+
+        $response = '';
+        if(count($pages)==1){
+            $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+        }elseif(count($pages)!=1 && $request->page==1){
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+        }elseif(count($pages)==$request->page){
+            $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+        }else{
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
         }
         $message = __('ussd.banks_list',['banks'=>$response]);
         return response()->json(['session_continue'=>1,'response'=>$message]);
@@ -713,17 +728,33 @@ class AmoleController extends Controller
                 $order++;
             }
             $db_content_types = ContentType::orderBy('display_order')->get();
-            $response = '';
-            foreach ($db_content_types as $db_type) {
-                $menu_item = $db_type->display_order . ". " . $db_type->name . '|';
-                if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
-                    $response .= env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                    return response()->json(['session_continue' => 1, 'response' => $response]);
+
+            $pages = [];
+            $page = '';
+            foreach ($db_content_types as $content_types) {
+                $menu_item = $content_types->display_order . ". " . $content_types->name . "|";
+                if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                    array_push($pages, $page);
+                    $page = '';
+                    $page .= $menu_item;
                 } else {
-                    $response .= $menu_item;
+                    $page .= $menu_item;
                 }
             }
-            $response .= "0. Back";
+            if($page != ''){
+                array_push($pages, $page);
+            }
+
+            $response = '';
+            if(count($pages)==1){
+                $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+            }elseif(count($pages)!=1 && $request->page==1){
+                $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+            }elseif(count($pages)==$request->page){
+                $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+            }else{
+                $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+            }
             return response()->json(['session_continue' => 1, 'response' => $response]);
         }
         catch (Exception $ex){
@@ -757,30 +788,41 @@ class AmoleController extends Controller
                 $order++;
             }
             $db_categories = ContentCategory::where('content_type_id', $type->id)->get();
-            //  return $db_content_types;
-            $response = '';
-            foreach ($db_categories as $db_category) {
-                $menu_item = $db_category->display_order . ". " . $db_category->name . '|';
-                if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
-                    $response .= env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                    return response()->json(['session_continue' => 1, 'response' => $response]);
+
+            $pages = [];
+            $page = '';
+            foreach ($db_categories as $category) {
+                $menu_item = $category->display_order . ". " . $category->name . "|";
+                if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                    array_push($pages, $page);
+                    $page = '';
+                    $page .= $menu_item;
                 } else {
-                    $response .= $menu_item;
+                    $page .= $menu_item;
                 }
             }
-            $response .= "0. Back";
+            if($page != ''){
+                array_push($pages, $page);
+            }
+
+            $response = '';
+            if(count($pages)==1){
+                $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+            }elseif(count($pages)!=1 && $request->page==1){
+                $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+            }elseif(count($pages)==$request->page){
+                $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+            }else{
+                $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+            }
             return response()->json(['session_continue' => 1, 'response' => $response]);
         }
         catch (Exception $ex){
+            logger($ex);
             return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
         }
     }
 
-    /**
-     * @param Request $request
-     * @return \Illuminate\Http\JsonResponse
-     * @throws \Exception
-     */
     public function contentGetItems(Request $request){
             $msisdn = UssdMenu::formatMSISDN($request->msisdn);
             $customer = Customer::where('mobile_tel', $msisdn)->first();
@@ -813,17 +855,34 @@ class AmoleController extends Controller
             }
 
             $db_items = ContentItem::where('content_category_id', $category->id)->get();
-            $response = "";
-            foreach ($db_items as $item) {
-                $menu_item = $item->display_order . ". " . $item['name'] . "|";
-                if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
-                    $response .= env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                    return response()->json(['session_continue' => 1, 'response' => $response]);
+
+            $pages = [];
+            $page = '';
+            foreach ($db_items as $items) {
+                $menu_item = $items->display_order . ". " . $items->name . "|";
+                if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                    array_push($pages, $page);
+                    $page = '';
+                    $page .= $menu_item;
                 } else {
-                    $response .= $menu_item;
+                    $page .= $menu_item;
                 }
             }
-            $response .= "0. Back";
+            if($page != ''){
+                array_push($pages, $page);
+            }
+
+            $response = '';
+            if(count($pages)==1){
+                $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+            }elseif(count($pages)!=1 && $request->page==1){
+                $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+            }elseif(count($pages)==$request->page){
+                $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+            }else{
+                $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+            }
+
             return response()->json(['session_continue' => 1, 'response' => $response]);
 
     }
@@ -1151,16 +1210,32 @@ class AmoleController extends Controller
         }
         
         $billers = VendorEBiller::all();
-        $response = '';
+        
+        $pages = [];
+        $page = '';
         foreach ($billers as $biller) {
-            $menu_item = "|".$biller->id.". ".$biller->biller_name;
-            if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
-                $response .= "|".env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                $message = __('ussd.billers_list',['billers'=>$response]);
-                return response()->json(['session_continue' => 1, 'response' => $message]);
+            $menu_item = $biller->display_order . ". " . $biller->biller_name . "|";
+            if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                array_push($pages, $page);
+                $page = '';
+                $page .= $menu_item;
             } else {
-                $response .= $menu_item;
+                $page .= $menu_item;
             }
+        }
+        if($page != ''){
+            array_push($pages, $page);
+        }
+
+        $response = '';
+        if(count($pages)==1){
+            $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+        }elseif(count($pages)!=1 && $request->page==1){
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+        }elseif(count($pages)==$request->page){
+            $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+        }else{
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
         }
         $message = __('ussd.billers_list',['billers'=>$response]);
         return response()->json(['session_continue'=>1,'response'=>$message]);
@@ -1314,9 +1389,32 @@ class AmoleController extends Controller
         }
         
         $enterps = VendorEnterprise::all();
+
+        $pages = [];
+        $page = '';
+        foreach ($enterps as $enterp) {
+            $menu_item = $enterp->display_order . ". " . $enterp->enterprise_name . "|";
+            if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                array_push($pages, $page);
+                $page = '';
+                $page .= $menu_item;
+            } else {
+                $page .= $menu_item;
+            }
+        }
+        if($page != ''){
+            array_push($pages, $page);
+        }
+
         $response = '';
-        foreach ($enterps as $enterp){
-                $response .= "|".$enterp->id.". ".$enterp->enterprise_name;
+        if(count($pages)==1){
+            $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+        }elseif(count($pages)!=1 && $request->page==1){
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+        }elseif(count($pages)==$request->page){
+            $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+        }else{
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
         }
         $message = __('ussd.unicash_enterp_list',['enterprises'=>$response]);
         return response()->json(['session_continue'=>1,'response'=>$message]);
@@ -1408,16 +1506,32 @@ class AmoleController extends Controller
         }
         
         $billers = VendorDBiller::all();
-        $response = '';
+        
+        $pages = [];
+        $page = '';
         foreach ($billers as $biller) {
-            $menu_item = "|".$biller->id.". ".$biller->biller_name;
-            if (strlen($response . $menu_item) > env('USSD_CHAR_LENGTH')) {
-                $response .= "|".env('BACK_DIGIT').". Back|".env('NEXT_DIGIT').". Next";
-                $message = __('ussd.billers_list',['billers'=>$response]);
-                return response()->json(['session_continue' => 1, 'response' => $message]);
+            $menu_item = $biller->display_order . ". " . $biller->biller_name . "|";
+            if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
+                array_push($pages, $page);
+                $page = '';
+                $page .= $menu_item;
             } else {
-                $response .= $menu_item;
+                $page .= $menu_item;
             }
+        }
+        if($page != ''){
+            array_push($pages, $page);
+        }
+
+        $response = '';
+        if(count($pages)==1){
+            $response = $pages[$request->page-1].env('BACK_DIGIT').". Back";
+        }elseif(count($pages)!=1 && $request->page==1){
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('BACK_DIGIT').". Back";
+        }elseif(count($pages)==$request->page){
+            $response = $pages[$request->page-1].env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
+        }else{
+            $response = $pages[$request->page-1].env('NEXT_DIGIT').". Next|".env('PREV_DIGIT').". Prev|".env('BACK_DIGIT').". Back";
         }
         $message = __('ussd.billers_list',['billers'=>$response]);
         return response()->json(['session_continue'=>1,'response'=>$message]);
@@ -1784,6 +1898,4 @@ class AmoleController extends Controller
         return $this->amoleService->pinSet($request->msisdn,$request->pin);
     }
 
-
 }
-

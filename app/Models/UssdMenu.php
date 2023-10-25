@@ -39,40 +39,40 @@ class UssdMenu extends Model
 
     public static function prepareUssdResponse($transactionId,$message,$action){
         $response = '<?xml version="1.0" encoding="utf-8"?>
-<methodResponse>
-    <params>
-        <param>
-            <value>
-                <struct>
-                    <member>
-                        <name>TransactionId</name>
-                        <value>
-                            <string>'.$transactionId.'</string>
-                        </value>
-                    </member>
-                    <member>
-                        <name>TransactionTime</name>
-                        <value>
-                            <dateTime.iso8601>'.date("Ymd\TH:i:s", time()).'</dateTime.iso8601>
-                        </value>
-                    </member>
-                    <member>
-                        <name>USSDResponseString</name>
-                        <value>
-                            <string>'.str_replace("|","\n",$message).'</string>
-                        </value>
-                    </member>
-                    <member>
-                        <name>action</name>
-                        <value>
-                            <string>'.$action.'</string>
-                        </value>
-                    </member>
-                </struct>
-            </value>
-        </param>
-    </params>
-</methodResponse>';
+                        <methodResponse>
+                            <params>
+                                <param>
+                                    <value>
+                                        <struct>
+                                            <member>
+                                                <name>TransactionId</name>
+                                                <value>
+                                                    <string>'.$transactionId.'</string>
+                                                </value>
+                                            </member>
+                                            <member>
+                                                <name>TransactionTime</name>
+                                                <value>
+                                                    <dateTime.iso8601>'.date("Ymd\TH:i:s", time()).'</dateTime.iso8601>
+                                                </value>
+                                            </member>
+                                            <member>
+                                                <name>USSDResponseString</name>
+                                                <value>
+                                                    <string>'.str_replace("|","\n",$message).'</string>
+                                                </value>
+                                            </member>
+                                            <member>
+                                                <name>action</name>
+                                                <value>
+                                                    <string>'.$action.'</string>
+                                                </value>
+                                            </member>
+                                        </struct>
+                                    </value>
+                                </param>
+                            </params>
+                        </methodResponse>';
         //logger($response);
         return $response;
 
@@ -89,7 +89,7 @@ class UssdMenu extends Model
         return $msisdn;
     }
 
-    public static function levelAbove($level) {
+    public static function levelAbove($level,$request_id) {
         if(!strchr($level, ".")) {
             return($level);
         }
@@ -97,45 +97,49 @@ class UssdMenu extends Model
         //check if level above is a get_data level
         $level = substr($level, 0, strrpos($level, "."));
 
+        $level_update = UssdRequest::where('id',$request_id)->first();
+        $level_update->level=$level;
+        $level_update->current_page=1;
+        $level_update->save();
+        
+
         logger('Going up one level: '.$level);
-        $db_level = UssdMenu::where('level','level')->first();
+        $db_level = UssdMenu::where('level',$level)->first();
         if(isset($db_level->action) && ($db_level->action=='get_data' || $db_level->action=='submit')){
             //we go to the next level above
-            $level = UssdMenu::levelAbove($level);
+            $level = UssdMenu::levelAbove($level,$request_id);
         }
 
         return $level;
     }
 
-    public static function nextPage($request_id): array
-    {
-        try{
+    public static function nextPage($request_id){
             $request = UssdRequest::where('id',$request_id)->first();
             $request->current_page=$request->current_page+1;
             $request->save();
-            logger("increased page"+$request->current_page);
             return $request->current_page;
-        }
-        catch (\Exception $ex){
-            return ['type'=>'end','message'=>$ex->getTraceAsString()];
-        }
+    }
 
+    public static function previousPage($request_id){
+        $request = UssdRequest::where('id',$request_id)->first();
+        $request->current_page=$request->current_page-1;
+        $request->save();
+        return $request->current_page;
     }
 
     public static function goToLevel($request_id,$level): array
     {
         try{
-            UssdRequest::where('id',$request_id)->update(['level'=>$level]);
+            UssdRequest::where('id',$request_id)->update(['level'=>$level,'current_page'=>1]);
             $menu = UssdMenu::where('level',$level)->firstOrfail();
             return ['type'=>$menu->session_continue==1 ? 'continue' :'end','message'=>$menu->text];
         }
         catch (\Exception $ex){
             return ['type'=>'end','message'=>$ex->getMessage()];
         }
-
     }
 
-    public static function menuItemExists($code, $level) {
+    public static function menuItemExists($code, $level){
         logger("looking for menu: $level");
         $menu =  UssdMenu::where('code',$code)->where('level',$level)->first();
 
@@ -143,14 +147,14 @@ class UssdMenu extends Model
             logger("found menu: ".$menu);
             return $menu;
         }
-       else{
-           logger('Not found menu: '.$level);
-           return null;
-       }
+        else{
+            logger('Not found menu: '.$level);
+            return null;
+        }
 
     }
 
-    public static function handleRequest($message_id) {
+    public static function handleRequest($message_id){
         $error_msg="";
 
         $message = DB::table('ussd_messages')
@@ -164,22 +168,21 @@ class UssdMenu extends Model
             return(['type' => 'end', 'message' => __("ussd.error")]);
         }
 
-//Variable collection and setting should happen after menu has been shown
+        //Variable collection and setting should happen after menu has been shown
         if(!empty($message->level)) {
             $menu=UssdMenu::where('code','=',$message->ussd_code)
                 ->where('level','=',$message->level)
                 ->first();
 
-            if($menu->action=='set_data') {
+            if($menu->action=='set_data'){
                 UssdRequestVariable::where('name',$menu->param1)->where('request_id','=',$message->request_id)->delete();
                 $rv = new UssdRequestVariable();
                 $rv->request_id=$message->request_id;
                 $rv->name=$menu->param1;
                 $rv->value=$menu->param2;
                 $rv->save();
-
             }
-            if($menu->action=='get_data' || $menu->action=='get_set'|| $menu->action=='get_submit') {
+            if($menu->action=='get_data' || $menu->action=='get_set'|| $menu->action=='get_submit'){
                 UssdRequestVariable::where('name',$menu->param1)->where('request_id','=',$message->request_id)->delete();
                 $rv = new UssdRequestVariable();
                 $rv->request_id=$message->request_id;
@@ -190,10 +193,10 @@ class UssdMenu extends Model
         }
 
         $level="1";
-//Find out what to show next, but only if we are continuing
+        //Find out what to show next, but only if we are continuing
         if(empty($message->level)) { // First request
             $level="1";
-//TODO Include logic for shortcuts entered on input menu - possibly by an iterative follow through of the digit sections
+        //TODO Include logic for shortcuts entered on input menu - possibly by an iterative follow through of the digit sections
         } else {
             if($menu->session_continue==1) {
                 //Try to match digit entered
@@ -203,10 +206,15 @@ class UssdMenu extends Model
                 }
                 elseif($message->message === '00') { //Go up one level on entry of zero
                     $current_page = UssdMenu::nextPage($message->request_id);
+                    $level=$message->level;
+                }
+                elseif($message->message === '000') { //Go up one level on entry of zero
+                    $current_page = UssdMenu::previousPage($message->request_id);
+                    $level=$message->level;
                 }
                 elseif($message->message === '0') { //Go up one level on entry of zero
                     $menu->action='';
-                    $level=UssdMenu::levelAbove($message->level);
+                    $level=UssdMenu::levelAbove($message->level,$message->request_id);
                 }
                 elseif(UssdMenu::menuItemExists($message->ussd_code, $message->level.".X")) {
                     $level=$message->level.".X";
@@ -215,7 +223,6 @@ class UssdMenu extends Model
                     logger($message->level);
                     $level=$message->level;
                     $error_msg="Invalid input '".$message->message."'\n";
-
                 }
             }
         }
@@ -239,19 +246,16 @@ class UssdMenu extends Model
         }
         if($menu->action=='reset') {
             UssdRequestVariable::where('request_id',$message->request_id)->delete();
-
         }
 
         if($menu->action=='submit') {
             if($message->message === '0') { //Go up one level on entry of zero
-
                 $menu->action='';
-                $level=Menu::levelAbove($message->level);
+                $level=UssdMenu::levelAbove($message->level,$message->request_id);
                 UssdRequest::where('id',$message->request_id)->update(['level'=>$level]);
-                $menu=Menu::where('code','=',$message->ussd_code)
+                $menu=UssdMenu::where('code','=',$message->ussd_code)
                     ->where('level','=',$level)
                     ->first();
-
             }
             else{
                 $data=array('code' => $message->ussd_code, 'msisdn' => $message->msisdn,'page'=>$current_page);
@@ -283,9 +287,8 @@ class UssdMenu extends Model
 
         if($menu->action=='get_submit') {//get data and submit
             if($message->message === '0') { //Go up one level on entry of zero
-
                 $menu->action='';
-                $level=UssdMenu::levelAbove($message->level);
+                $level=UssdMenu::levelAbove($message->level,$message->request_id);
                 UssdRequest::where('id',$message->request_id)->update(['level'=>$level]);
                 $menu=UssdMenu::where('code','=',$message->ussd_code)
                     ->where('level','=',$level)
@@ -330,12 +333,11 @@ class UssdMenu extends Model
 
         if($menu->action=='get_set') {//get data and set
             if($message->message== '0') { //Go up one level on entry of zero
-
                 $menuaction='';
-                $level=UssdMenu::levelAbove($message->level);
+                $level=UssdMenu::levelAbove($message->level,$message->request_id);
 
                 UssdRequest::where('id',$message->request_id)->update(['level'=>$level]);
-                $menu=Menu::where('code','=',$message->ussd_code)
+                $menu=UssdMenu::where('code','=',$message->ussd_code)
                     ->where('level','=',$level)
                     ->first();
             }
@@ -358,16 +360,15 @@ class UssdMenu extends Model
 
         if($menu->action=='set_submit') {//get data and submit
             if($message->message === '0') { //Go up one level on entry of zero
-
                 $menu->action='';
-                $level=UssdMenu::levelAbove($message->level);
+                $level=UssdMenu::levelAbove($message->level,$message->request_id);
                 UssdRequest::where('id',$message->request_id)->update(['level'=>$level]);
                 $menu=UssdMenu::where('code','=',$message->ussd_code)
                     ->where('level','=',$level)
                     ->first();
             }
             else{
-                Ussd::where('name',$menu->param1)->where('request_id',$message->request_id)->delete();
+                UssdRequestVariable::where('name',$menu->param1)->where('request_id',$message->request_id)->delete();
                 $rv = new UssdRequestVariable();
                 $rv->name=$menu->param1;
                 $rv->value=$menu->param2;
@@ -393,13 +394,11 @@ class UssdMenu extends Model
 
                     $menu->text=str_replace("XXRESPONSEXX", $fields['response'], $menu->text);
                     $menu->session_continue = $fields['session_continue'];
-
                 }
                 catch (\Exception $e){
                     logger($e->getTraceAsString());
                     return ['type'=>'end','message'=>__('ussd.error')];
                 }
-
             }
         }
 
