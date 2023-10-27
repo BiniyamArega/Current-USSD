@@ -54,7 +54,7 @@ return[
 
     'unicash_enterp_list' => "Please select an enterprise \n:enterprises",
     'billers_list' => "Please select a biller \n:billers",
-    'banks_list' => "Select source account \n:banks",
+    'banks_list' => "Select destination bank \n:banks",
 
     'pin_mismatch' => "PIN Mismatch",
     'pinset_success' => "PIN has been set successfully",

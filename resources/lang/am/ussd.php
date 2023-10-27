@@ -1,17 +1,20 @@
 <?php
 return[
-    'greeting'=>"ሰላም :name",
-    'error'=>"ስህተት ተፈጥሯል። እባክዎ ዳግም ይሞክሩ።",
+    'greeting' => "ሰላም :name",
+    'error' => "ስህተት ተፈጥሯል። እባክዎ ዳግም ይሞክሩ።",
+    'not_agent' => "You are not OrooDigital Agent.\nThank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
     'thanks' => env('APP_NAME')."ን ስለተጠቀሙ እናመሰግናለን",
+
     'no_source' => "ምንም አይነት አካውንት አልተገኘም።\n".env('BACK_DIGIT').". ይመለሱ",
     'all_source' => "እባክዎ አካውንት ይምረጡ\n:source_account",
     'lock_source' => "እባክዎ ለመቆለፍ የሚፈልጉትን አካውንት ይምረጡ።\n:source_account",
     'unlock_source' => "እባክዎ ለመክፈት የሚፈልጉትን አካውንት ይምረጡ።\n:source_account",
     'payment_source' => "እባክዎ ክፍያዎን ለመፈፀም አካውንትዎን ይምረጡ።\n:source_account",
-    'transfer_source' => "ገንዘብ ተቀናሽ የሚሆንበት አካውንት ይምረጡ\n:source_account",
+    'transfer_source' => "ተቀናሽ የሚሆንበት አካውንት ይምረጡ\n:source_account",
+    'transfer_destination' => "የሚያስተላልፉለትን አካውንት ይምረጡ\n:destination_account",
 
     'confirm_send' => ":amount ብር ወደ :recipient ላክ\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
-    'confirm_transfer' => ":amount ብር ለ :recipient አስተላልፍ\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
+    'confirm_transfer' => "ለ:recipient :amount ብር ያስተላልፉ\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'confirm_merchant' => ":amount ብር ለ:recipient ክፈል\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'confirm_airtime' => "የ:amount ብር የአየር ሰአት ለ:recipient ይግዙ\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'confirm_ticket' => ":item\nየአንዱ ዋጋ: :unit_price ብር\nብዛት: :quantity\nክፍያዎች: :fees ብር\nአጠቃላይ: :amount ብር\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
@@ -29,14 +32,15 @@ return[
     'payment_success' => "ግብይቱ ተሳክቷል!\nመጠን: :amount ብር\nተቀባይ :recipient\n",
     'payment_failed' => "ግብይቱ አልተሳካም!\n:error",
     'send_success' => "ተሳክቷል!\nማጣቀሻ ቁጥር፡ :ref_num\nማረጋገጫ ቁጥር: :conf_num\nአዲሱ ቀሪ ሂሳብዎ: :balance",
-    'transfer_success' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\n:src_acc\nአዲሱ ቀሪ ሂሳብዎ: :src_balance\n:dest_acc\nአዲሱ ቀሪ ሂሳብዎ: :dest_balance",
+    'transfer_success1' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\nተቀናሽ፡ :src_acc\nአዲሱ ቀሪ ሂሳብ: :src_balance\nተቀባይ: :dest_acc\nአዲሱ ቀሪ ሂሳብ: :dest_balance",
+    'transfer_success2' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\nተቀናሽ፡ : :src_acc\nአዲሱ ቀሪ ሂሳብ: :src_balance\nየውጪ ባንክ ማጣቀሻ ቁጥር፡ :extbankrefno",
 
     'airtime_success' => "የአየር ሰአት ግዢው ተሳክቷል!\nማጣቀሻ ቁጥር፡ :ref_num\nተቀባይ: :recipient\nመጠን፡ :amount ብር",
     'merchant_success' => "ክፍያው ተሳክቷል!\nማጣቀሻ ቁጥር፡ :ref_num\nነጋዴ: :merchant_id\nመጠን፡ :amount ብር",
     'ticket_success' => "ተሳክቷል!\n:category\n:item\nመጠን፡ :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
     
     'last5_trans'=>"የመጨረሻዎቹ 5 ግብይቶች :last5_trans",
-    'last5_trans_detail'=>"የግብይት ዝርዝር\nየግብይት ማጣቅሻ ቁጥር: :trans_refno\nየግብይት ቀን: :date\nየግብይት መግለጫ: :desc\nመጠን: :amount",
+    'last5_trans_detail'=>"የግብይት ዝርዝር\nማጣቅሻ ቁጥር: :trans_refno\nየግብይት ቀን: :date\nየግብይት መግለጫ: :desc\nመጠን: :amount",
 
     'dstv_success' => "ክፍያው ተሳክቷል!\n:name\n:item\nመጠን፡ :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
     'canal_success' => "ክፍያው ተሳክቷል!\nጥቅል: :package\nመጠን፡ :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
@@ -48,20 +52,21 @@ return[
     'ethswitch_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
     'websprix_success' => "ክፍያው ተሳክቷል!\nየደንበኛ መለያ: :client_id\nመጠን: :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
 
-    'unicash_enterp_list' => "እባክዎ ድርጅት ይምረጡ :enterprises",
-    'billers_list' => "እባክዎ ሂሳብ አስከፋዩን ይምረጡ :billers",
+    'unicash_enterp_list' => "እባክዎ ድርጅት ይምረጡ \n:enterprises",
+    'billers_list' => "አገልግሎት ሰጪ ይምረጡ \n:billers",
+    'banks_list' => "የመዳረሻ ባንክ ይምረጡ \n:banks",
 
     'pin_mismatch' => "የሚስጥር ቁጥሩ አይመሳሰልም",
-    'pinset_success'=>"የሚስጥር ቁጥሩ በተሳካ ሁኔታ ተስተካክሏል",
-    'pinset_error'=>"የሚስጥር ቁጥሩ አልተስተካከለም",
-    'register_success'=>'አካውንትዎ በተሳካ ሁኔታ ተመዝግቧል!',
-    'login_success'=>'አካውንትዎ በተሳካ ሁኔታ ገብቷል!',
-    'invalid_pin'=>'ልክ ያልሆነ የሚስጥር ቁጥር',
-    'invalid_agent'=>'ልክ ያልሆነ የወኪል አካውንት',
-    'otp_success'=>'የአንድ ጊዜ የይለፍ ቃልዎ በተሳካ ሁኔታ ተልኳል!',
-    'otp_fail'=>'የአንድ ጊዜ የይለፍ አልተላከም',
-    'cashin_confirm'=>"ገቢ-ገንዘብ\nመጠን፡ :amount ብር\nአካውንት: :recipient\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
-    'cashout_confirm'=>"ወጪ-ገንዘብ\nመጠን፡ :amount ብር\nአካውንት: :recipient\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
-    'cashinout_success'=>"ተሳክቷል!\n:type\nአካውንት: :recipient\nመጠን፡ :amount\nማጣቀሻ ቁጥር፡ :ref_num",
-    'comming_soon'=>"ይህ አገልግሎት በቅርቡ ይመጣል! ".env('APP_NAME')." ስለተጠቀሙ እናመሰግናለን።"
+    'pinset_success' => "የሚስጥር ቁጥሩ በተሳካ ሁኔታ ተስተካክሏል",
+    'pinset_error' => "የሚስጥር ቁጥሩ አልተስተካከለም",
+    'register_success' => 'አካውንትዎ በተሳካ ሁኔታ ተመዝግቧል!',
+    'login_success' => 'አካውንትዎ በተሳካ ሁኔታ ገብቷል!',
+    'invalid_pin' => 'ልክ ያልሆነ የሚስጥር ቁጥር',
+    'invalid_agent' => 'ልክ ያልሆነ የወኪል አካውንት',
+    'otp_success' => 'የአንድ ጊዜ የይለፍ ቃልዎ በተሳካ ሁኔታ ተልኳል!',
+    'otp_fail' => 'የአንድ ጊዜ የይለፍ አልተላከም',
+    'cashin_confirm' => "ገቢ-ገንዘብ\nመጠን፡ :amount ብር\nአካውንት: :recipient\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
+    'cashout_confirm' => "ወጪ-ገንዘብ\nመጠን፡ :amount ብር\nአካውንት: :recipient\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
+    'cashinout_success' => "ተሳክቷል!\n:type\nአካውንት: :recipient\nመጠን፡ :amount\nማጣቀሻ ቁጥር፡ :ref_num",
+    'comming_soon' => "ይህ አገልግሎት በቅርቡ ይመጣል! ".env('APP_NAME')." ስለተጠቀሙ እናመሰግናለን።"
 ];
