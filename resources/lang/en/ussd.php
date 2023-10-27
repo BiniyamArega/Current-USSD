@@ -52,9 +52,9 @@ return[
     'ethswitch_success' => "Payment Successful!\nBill ID: :bill_id\nAmount: :amount ETB\nRefNo: :ref_num\n",
     'websprix_success' => "Payment Successful!\nClient ID: :client_id\nAmount: :amount ETB\nRefNo: :ref_num\n",
 
-    'unicash_enterp_list' => "Please select an enterprise :enterprises",
-    'billers_list' => "Please select a biller :billers",
-    'banks_list' => "Select source account :banks",
+    'unicash_enterp_list' => "Please select an enterprise \n:enterprises",
+    'billers_list' => "Please select a biller \n:billers",
+    'banks_list' => "Select source account \n:banks",
 
     'pin_mismatch' => "PIN Mismatch",
     'pinset_success' => "PIN has been set successfully",

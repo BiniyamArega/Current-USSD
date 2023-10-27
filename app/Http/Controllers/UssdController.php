@@ -128,40 +128,15 @@ class UssdController extends Controller
                     ]);
                     $response = UssdMenu::goToLevel($ussd_request->id,env('AGENT_LOGIN'));
                 }else{
-                    $customer = $amoleService->customerGet($MSISDN);
-                    Customer::updateOrcreate(['mobile_tel'=>$MSISDN],[
-                        'mobile_tel'=>$MSISDN,
-                        'first_name'=>$customer->firstName,
-                        'second_name'=>$customer->secondName,
-                        'email'=>$customer->email ?? '',
-                        'city'=>$customer->city ?? '',
-                        'address1'=>$customer->address1 ?? '',
-                        'id_number'=>$customer->iDNumber ?? '',
-                        'loyalty_id_number'=>$customer->loyaltyIDNumber ?? '',
-                        'country'=>$customer->country ?? '',
-                        'ext_key1'=>$customer->extKey1 ?? '',
-                        'ext_key2'=>$customer->extKey2 ?? '',
-                        'ext_key3'=>$customer->extKey2 ?? '',
-                        'pin_status'=>true,
-                        'language'=>$customer->language
-                    ]);
-                    if(isset($customer->fettanUSSD)){
-                        if($customer->fettanUSSD=="Y"){
-                            $response['message'] = __("ussd.greeting",["name"=>$customer->firstName]).'|'.$response['message'];
-                        }
-                        else{
-                            $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_EXISTING'));
-                        }
-                    }
-                    else{
-                        $response = UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
-                    }
+                    $response['message'] = __("ussd.not_agent");
+                    //Customer Logic Here ........
                 }
                 
             }
             catch (\Exception $ex){
                 if($ex->getCode()==env('CUSTOMER_NOT_FOUND')){
-                    $response =  UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
+                    // $response =  UssdMenu::goToLevel($ussd_request->id,env('REGISTER_NEW'));
+                    return UssdMenu::prepareUssdResponse($TransactionId,__("ussd.not_agent"),'end');
                 }else if(substr($ex->getMessage(),0,13)=="cURL error 28"){
                     logger($ex);
                     return UssdMenu::prepareUssdResponse($TransactionId,"Server timeout",'end');

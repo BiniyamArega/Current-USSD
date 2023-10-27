@@ -207,39 +207,39 @@ class AmoleController extends Controller
         return response()->json(['session_continue'=>1,'response'=>$response]);
     }
 
-    public function getAccounts(Request $request){
+    // public function getAccounts(Request $request){
 
-        if($request->continue_key == env('CANCEL_DIGIT')){
-            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
-        }
+    //     if($request->continue_key == env('CANCEL_DIGIT')){
+    //         return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+    //     }
         
-        $accounts = "";
-        $account_id = "";
-        $merchant_flag = '';
-        if($request->is_agent==1){
-            $merchant_flag = true;
-            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
-            $account_id = $agent->device_id;
-        }else{
-            $merchant_flag = false;
-            $account_id = UssdMenu::formatMSISDN($request->msisdn);
-        }
-        $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
-        $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
+    //     $accounts = "";
+    //     $account_id = "";
+    //     $merchant_flag = '';
+    //     if($request->is_agent==1){
+    //         $merchant_flag = true;
+    //         $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+    //         $account_id = $agent->device_id;
+    //     }else{
+    //         $merchant_flag = false;
+    //         $account_id = UssdMenu::formatMSISDN($request->msisdn);
+    //     }
+    //     $accounts = $this->amoleService->accountGetAll($account_id,$merchant_flag);
+    //     $db_accounts = Account::where('customer_id',$account_id)->select(['account_type_id','customer_id','account_number','status','account_open_date'])->get();
 
-        if(count($accounts)!=count($db_accounts)){
-            Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
-        }
+    //     if(count($accounts)!=count($db_accounts)){
+    //         Account::updateCustomerAccounts($account_id,$accounts,$db_accounts);
+    //     }
 
-        $accounts = Account::where('customer_id',$account_id)->with('account_type')->orderBy('account_type_id','asc')->get();
-        $response = "";
-        // $display_order = 1;
-        foreach($accounts as $account){
-            $response.=$account->account_type_id.". ".$account->account_type->short_name."[".$account->account_number."]|";
-            // $display_order++;
-        }
-        return response()->json(['session_continue'=>1,'response'=>$response]);
-    }
+    //     $accounts = Account::where('customer_id',$account_id)->with('account_type')->orderBy('account_type_id','asc')->get();
+    //     $response = "";
+    //     // $display_order = 1;
+    //     foreach($accounts as $account){
+    //         $response.=$account->account_type_id.". ".$account->account_type->short_name."[".$account->account_number."]|";
+    //         // $display_order++;
+    //     }
+    //     return response()->json(['session_continue'=>1,'response'=>$response]);
+    // }
 
     // public function accountBalance(Request $request){
     //     $account_id = '';
@@ -1244,7 +1244,7 @@ class AmoleController extends Controller
         $pages = [];
         $page = '';
         foreach ($billers as $biller) {
-            $menu_item = $biller->display_order . ". " . $biller->biller_name . "|";
+            $menu_item = $biller->id . ". " . $biller->biller_name . "|";
             if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
                 array_push($pages, $page);
                 $page = '';
@@ -1423,7 +1423,7 @@ class AmoleController extends Controller
         $pages = [];
         $page = '';
         foreach ($enterps as $enterp) {
-            $menu_item = $enterp->display_order . ". " . $enterp->enterprise_name . "|";
+            $menu_item = $enterp->id . ". " . $enterp->enterprise_name . "|";
             if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
                 array_push($pages, $page);
                 $page = '';
@@ -1540,7 +1540,7 @@ class AmoleController extends Controller
         $pages = [];
         $page = '';
         foreach ($billers as $biller) {
-            $menu_item = $biller->display_order . ". " . $biller->biller_name . "|";
+            $menu_item = $biller->id . ". " . $biller->biller_name . "|";
             if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
                 array_push($pages, $page);
                 $page = '';

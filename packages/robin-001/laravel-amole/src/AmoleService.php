@@ -121,15 +121,23 @@ class AmoleService
     }
 
 
-    public function transferP2P($customer_id, $pin, $destiantion_account, $amount)
-    {
+    public function transferP2P($customer_id, $pin, $destiantion_account, $amount){
         $this->data['BODY_ServiceRequest'] = "<Service>TransferP2P</Service><MerchantID>" . config('amole.merchant_id') . "</MerchantID><SourceAccount>" . $customer_id . "</SourceAccount><OTP>" . $pin . "</OTP><DestMobile>" . $destiantion_account . "</DestMobile><Amount>" . $amount . "</Amount>";
         return $this->callAmole($this->data);
     }
 
-    public function transferBanks()
-    {
+    public function transferP2PLookup($destiantion_account, $vendor_code){
+        $this->data['BODY_ServiceRequest'] = "<Service>TransferP2PLookup</Service><MerchantID>" . config('amole.merchant_id') ."</MerchantID><DestMobile>".$destiantion_account."</DestMobile><VendorCode>".$vendor_code."</VendorCode>";
+        return $this->callAmole($this->data);
+    }
+
+    public function transferBanks(){
         $this->data['BODY_ServiceRequest'] = "<Service>TransferBanks</Service><IncludeAllBanks>N</IncludeAllBanks>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+    
+    public function telebirrTransfer($source_account, $pin, $destiantion_account, $amount){
+        $this->data['BODY_ServiceRequest'] = "<Service>TelebirrTransfer</Service><MerchantID>" . config('amole.merchant_id') . "</MerchantID><SourceAccount>".$source_account."</SourceAccount><OTP>".$pin."</OTP><DestMobile>".$destiantion_account."</DestMobile><Amount>".$amount."</Amount>";
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
     }
 
