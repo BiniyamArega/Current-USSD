@@ -2,8 +2,8 @@
 return[
     'greeting' => "ሰላም :name",
     'error' => "ስህተት ተፈጥሯል። እባክዎ ዳግም ይሞክሩ።",
-    'not_agent' => "You are not OrooDigital Agent.\nThank you for using ".env('APP_NAME')."\nPowered By ".env('APP_POWERED_BY'),
-    'thanks' => env('APP_NAME')."ን ስለተጠቀሙ እናመሰግናለን",
+    'not_agent' => "የኦሮዲጂታል ኤጀንት አይደሉም።\n".env('APP_NAME_AM')."ን ስለተጠቀሙ እናመሰግናለን። በ".env('APP_POWERED_BY_AM')."በኦሮሚያ ባንክ የቀረበ። ",
+    'thanks' => env('APP_NAME_AM')."ን ስለተጠቀሙ እናመሰግናለን። በ".env('APP_POWERED_BY_AM')."በኦሮሚያ ባንክ የቀረበ። ",
 
     'no_source' => "ምንም አይነት አካውንት አልተገኘም።\n".env('BACK_DIGIT').". ይመለሱ",
     'all_source' => "እባክዎ አካውንት ይምረጡ\n:source_account",
