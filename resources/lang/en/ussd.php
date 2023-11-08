@@ -32,7 +32,8 @@ return[
     'payment_success' => "Tansaction Successful!\nAmount: :amount ETB\nRecipient :recipient.\n",
     'payment_failed' => "Tansaction Failed!\n:error",
     'send_success' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nNew Balance: :balance",
-    'transfer_success1' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nSource : :src_acc\nNew Balance: :src_balance\nDestination : :dest_acc\nNew Balance: :dest_balance",
+    'telebirr_success' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nNew Balance: :balance\nTelebirr RefNo: :telebirr_ref_num",
+    'transfer_success1' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nSource : :src_acc\nNew Balance: :src_balance\nDestination : :dest_acc",
     'transfer_success2' => "Successful!\nRefNo: :ref_num\nConfNo: :conf_num\nSource : :src_acc\nNew Balance: :src_balance\nExt. Bank RefNo: :extbankrefno",
     
     'airtime_success' => "Airtime TopUp Successful!\nRefNo: :ref_num\nRecipient: :recipient\nAmount: :amount ETB",

@@ -342,9 +342,13 @@ class AmoleController extends Controller
     }
 
     public function walletTransfer(Request $request){
-
+        $ewallet_provider = EwalletProviders::where('display_order',$request->wallet_provider)->First();
         if(!isset($request->confirm)){//display confirmation message
-            $customer_name = $this->amoleService->nameLookup($request->destination_account);
+            if($ewallet_provider->vendor_code == "TELEBIRR"){
+                $customer_name = $this->amoleService->transferP2PLookup($request->destination_account, $ewallet_provider->vendor_code);
+            }else{
+                $customer_name = $this->amoleService->nameLookup($request->destination_account);
+            }
             $message = __('ussd.confirm_transfer',['amount'=>$request->amount,'recipient'=>$customer_name["Name"]]);
             return response()->json(['session_continue'=>1,'response'=>$message]);
         }
@@ -356,15 +360,25 @@ class AmoleController extends Controller
         $sender = UssdMenu::formatMSISDN($request->msisdn);
         $recipient = UssdMenu::formatMSISDN($request->destination_account);
         try {
-            $transfer = $this->amoleService->transferP2P($sender, $request->pin, $recipient, $request->amount);
-            $ref_num = $transfer['HDR_ReferenceNumber'];
-            $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
-            $balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+            if($ewallet_provider->vendor_code == "TELEBIRR"){
+                $transfer = $this->amoleService->telebirrTransfer($sender, $request->pin, $recipient, $request->amount);
+                $ref_num = $transfer['HDR_ReferenceNumber'];
+                $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
+                $balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+                $telebirr_ref_num = $transfer['BODY_ServiceResponse']['TelebirrRefNo'];
+                $response = __('ussd.telebirr_success',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'balance'=>$balance,'telebirr_ref_num'=>$telebirr_ref_num]);
+            }else{
+                $transfer = $this->amoleService->transferP2P($sender, $request->pin, $recipient, $request->amount);
+                $ref_num = $transfer['HDR_ReferenceNumber'];
+                $conf_num = $transfer['BODY_ServiceResponse']['ConfirmationNumber'];
+                $balance = $transfer['BODY_ServiceResponse']['SourceNewBalance'];
+                $response = __('ussd.send_success',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'balance'=>$balance]);
+            }
 
-            $response = __('ussd.send_success',['ref_num'=>$ref_num,'conf_num'=>$conf_num,'balance'=>$balance]);
             return  response()->json(['session_continue'=>0,'response'=>$response]);
         }
         catch(\Exception $ex){
+            logger($ex);
             return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
         }
 

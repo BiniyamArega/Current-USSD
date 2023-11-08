@@ -32,7 +32,8 @@ return[
     'payment_success' => "ግብይቱ ተሳክቷል!\nመጠን: :amount ብር\nተቀባይ :recipient\n",
     'payment_failed' => "ግብይቱ አልተሳካም!\n:error",
     'send_success' => "ተሳክቷል!\nማጣቀሻ ቁጥር፡ :ref_num\nማረጋገጫ ቁጥር: :conf_num\nአዲሱ ቀሪ ሂሳብዎ: :balance",
-    'transfer_success1' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\nተቀናሽ፡ :src_acc\nአዲሱ ቀሪ ሂሳብ: :src_balance\nተቀባይ: :dest_acc\nአዲሱ ቀሪ ሂሳብ: :dest_balance",
+    'telebirr_success' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\nአዲሱ ቀሪ ሂሳብዎ: :balance\nየቴሌ ብር ማጣቀሻ ቁጥር: :telebirr_ref_num",
+    'transfer_success1' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\nተቀናሽ፡ :src_acc\nአዲሱ ቀሪ ሂሳብ: :src_balance\nተቀባይ: :dest_acc",
     'transfer_success2' => "ተሳክቷል!\nማጣቀሻ ቁጥር: :ref_num\nማረጋገጫ ቁጥር: :conf_num\nተቀናሽ፡ : :src_acc\nአዲሱ ቀሪ ሂሳብ: :src_balance\nየውጪ ባንክ ማጣቀሻ ቁጥር፡ :extbankrefno",
 
     'airtime_success' => "የአየር ሰአት ግዢው ተሳክቷል!\nማጣቀሻ ቁጥር፡ :ref_num\nተቀባይ: :recipient\nመጠን፡ :amount ብር",

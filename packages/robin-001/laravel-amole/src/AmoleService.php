@@ -128,7 +128,7 @@ class AmoleService
 
     public function transferP2PLookup($destiantion_account, $vendor_code){
         $this->data['BODY_ServiceRequest'] = "<Service>TransferP2PLookup</Service><MerchantID>" . config('amole.merchant_id') ."</MerchantID><DestMobile>".$destiantion_account."</DestMobile><VendorCode>".$vendor_code."</VendorCode>";
-        return $this->callAmole($this->data);
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
     }
 
     public function transferBanks(){
@@ -138,7 +138,7 @@ class AmoleService
     
     public function telebirrTransfer($source_account, $pin, $destiantion_account, $amount){
         $this->data['BODY_ServiceRequest'] = "<Service>TelebirrTransfer</Service><MerchantID>" . config('amole.merchant_id') . "</MerchantID><SourceAccount>".$source_account."</SourceAccount><OTP>".$pin."</OTP><DestMobile>".$destiantion_account."</DestMobile><Amount>".$amount."</Amount>";
-        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+        return $this->callAmole($this->data);
     }
 
     public function nameLookup($destiantion_account, $bank_id = '')

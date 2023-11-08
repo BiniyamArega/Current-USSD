@@ -32,7 +32,8 @@ return[
     'payment_success' => "Daldallii milkaa’eera!\nHamma: :amount ETB\nNama fidhatuu :recipient.\n",
     'payment_failed' => "Daldallii hin milkoofnee!\n:error",
     'send_success' => "Milkanaa’era!\nLakk. ragaa: :ref_num\nLakk. mirkannessaa: :conf_num\nHaftee haraa: :balance",
-    'transfer_success1' => "Milkanaa’era!\nLakk. ragaa: :ref_num\nLakk. mirkannessaa: :conf_num\nMadda : :src_acc\nHaftee haraa: :src_balance\nGa’umsaa : :dest_acc\nHaftee haraa: :dest_balance",
+    'telebirr_success' => "Milkanaa’era!\nLakk. ragaa: :ref_num\nLakk. mirkannessaa: :conf_num\nHaftee haraa: :balance\nTelebirr Lakk. ragaa: :telebirr_ref_num",
+    'transfer_success1' => "Milkanaa’era!\nLakk. ragaa: :ref_num\nLakk. mirkannessaa: :conf_num\nMadda : :src_acc\nHaftee haraa: :src_balance\nGa’umsaa : :dest_acc",
     'transfer_success2' => "Milkanaa’era!\nLakk. ragaa: :ref_num\nLakk. mirkannessaa: :conf_num\nMadda : :src_acc\nHaftee haraa: :src_balance\nExt. Bank Lakk. ragaa: :extbankLakk. ragaa",
     
     'airtime_success' => "Airtime TopUp Milkanaa’era!\nLakk. ragaa: :ref_num\nNama ergamuuf: :recipient\nHamma: :amount ETB",
@@ -52,7 +53,7 @@ return[
     'ethswitch_success' => "Kaffaltiin milkanaa’era!\nAdda baastu kaffaltii: :bill_id\nHamma: :amount ETB\nLakk. ragaa: :ref_num\n",
     'websprix_success' => "Kaffaltiin milkanaa’era!\nEenyummaa maamilaa: :client_id\nHamma: :amount ETB\nLakk. ragaa: :ref_num\n",
 
-    'unicash_enterp_list' => "PMaaloo Intarpraayizii filadhaa\n:enterprises",
+    'unicash_enterp_list' => "Maaloo Intarpraayizii filadhaa\n:enterprises",
     'billers_list' => "Maaloo kennaa tajaajilaa filadhaa\n:billers",
     'banks_list' => "Maaloo baankii ergamuuf filadhaa\n:banks",
 
