@@ -487,7 +487,7 @@ class AmoleController extends Controller
         $pages = [];
         $page = '';
         foreach ($banks as $bank) {
-            $menu_item = $bank->display_order . ". " . $bank->bank_name . "|";
+            $menu_item = $bank->id . ". " . $bank->bank_name . "|";
             if (strlen($page . $menu_item) > env('USSD_CHAR_LENGTH')) {
                 array_push($pages, $page);
                 $page = '';
