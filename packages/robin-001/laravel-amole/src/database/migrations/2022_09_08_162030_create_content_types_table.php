@@ -15,7 +15,7 @@ class CreateContentTypesTable extends Migration
     {
         Schema::create('content_types', function (Blueprint $table) {
             $table->id();
-            $table->string('content_type_id')->unique();
+            $table->string('content_type_id');
             $table->string('name');
             $table->timestamps();
         });

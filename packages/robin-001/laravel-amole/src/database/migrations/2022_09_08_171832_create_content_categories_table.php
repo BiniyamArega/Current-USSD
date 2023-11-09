@@ -16,7 +16,7 @@ class CreateContentCategoriesTable extends Migration
         Schema::create('content_categories', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->string('category_id')->unique();
+            $table->string('category_id');
             $table->string('location')->nullable();
             $table->dateTime('event_begin')->default(\Carbon\Carbon::now());
             $table->dateTime('event_end')->default(\Carbon\Carbon::now());

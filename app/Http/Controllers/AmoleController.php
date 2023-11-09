@@ -730,7 +730,7 @@ class AmoleController extends Controller
         try {
             $msisdn = UssdMenu::formatMSISDN($request->msisdn);
             $customer = Customer::where('mobile_tel', $msisdn)->first();
-            $types = $this->amoleService->contentGetTypes($customer->language)['BODY_ServiceResponse']['ContentTypes'];
+            $types = $this->amoleService->contentGetTypes()['BODY_ServiceResponse']['ContentTypes'];
             if (count($types) != ContentType::all()->count()) {
                 DB::statement("SET foreign_key_checks=0");
                 ContentType::truncate();
@@ -776,6 +776,7 @@ class AmoleController extends Controller
             return response()->json(['session_continue' => 1, 'response' => $response]);
         }
         catch (Exception $ex){
+            logger($ex);
             return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
         }
     }
@@ -785,16 +786,16 @@ class AmoleController extends Controller
             $msisdn = UssdMenu::formatMSISDN($request->msisdn);
             $customer = Customer::where('mobile_tel', $msisdn)->first();
             $type = ContentType::where('display_order', $request->content_type)->first();
-            $categories = $this->amoleService->contentGetCat($type->content_type_id, $customer->language)['BODY_ServiceResponse']['Categories'];
+            $categories = $this->amoleService->contentGetCat($type->content_type_id)['BODY_ServiceResponse']['Categories'];
 
             if (count($categories) != $type->categories->count()) {
                 DB::statement("SET foreign_key_checks=0");
-                ContentCategory::truncate();
+                ContentCategory::where('content_type_id',$type->id)->delete();
                 DB::statement("SET foreign_key_checks=1");
             }
             $order = 1;
             foreach ($categories as $category) {
-                ContentCategory::updateOrcreate(['id'=> $order],[
+                ContentCategory::updateOrcreate(['display_order' => $order,'content_type_id' => $type->id],[
                     'display_order' => $order,
                     'name' => $category['Name'],
                     'category_id' => $category['CategoryID'],
@@ -805,7 +806,7 @@ class AmoleController extends Controller
                 ]);
                 $order++;
             }
-            $db_categories = ContentCategory::where('content_type_id', $type->id)->get();
+            $db_categories = ContentCategory::where('content_type_id', $type->id)->orderBy('display_order','asc')->get();
 
             $pages = [];
             $page = '';
@@ -849,7 +850,7 @@ class AmoleController extends Controller
 
 
             try{
-                $items = $this->amoleService->contentGetItems($category->category_id, $customer->language)['BODY_ServiceResponse']['ContentItems'];
+                $items = $this->amoleService->contentGetItems($category->category_id)['BODY_ServiceResponse']['ContentItems'];
             }
             catch(\Exception $ex){
                 return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
@@ -857,12 +858,12 @@ class AmoleController extends Controller
 
             if (count($items) != $category->items->count()) {
                 DB::statement("SET foreign_key_checks=0");
-                ContentItem::truncate();
+                ContentItem::where('content_category_id',$category->id)->delete();
                 DB::statement("SET foreign_key_checks=1");
             }
             $order = 1;
             foreach ($items as $item) {
-                ContentItem::updateOrcreate(['id' => $order],[
+                ContentItem::updateOrcreate(['display_order' => $order,'content_category_id' => $category->id],[
                     'display_order' => $order,
                     'name' => $item['Name'],
                     'content_item_id' => $item['ItemID'],
@@ -872,7 +873,7 @@ class AmoleController extends Controller
                 $order++;
             }
 
-            $db_items = ContentItem::where('content_category_id', $category->id)->get();
+            $db_items = ContentItem::where('content_category_id', $category->id)->orderBy('display_order','asc')->get();
 
             $pages = [];
             $page = '';
@@ -929,11 +930,11 @@ class AmoleController extends Controller
             try{
                 $itemCost = $this->amoleService->contentCalc($item->content_item_id,$request->quantity)['BODY_ServiceResponse'];
                // $amount = number_format($itemCost['TotalPayment'],2);
-                $fee = number_format($itemCost['Fee1'],2);
+                $fee = number_format($itemCost['Fee1'],2)+number_format($itemCost['Fee2'],2);
                 $unitPrice = number_format($itemCost['UnitPrice'],2);
                 //$bill = $this->amolePay->billLookup($msisdn,$additional_info);
                 //$amount = number_format($bill->bodyAmount,2);
-                $amount = number_format($itemCost['TotalPayment'],2);
+                $amount = number_format(($fee+$unitPrice)*$request->quantity,2);
 
             }
             catch(\Exception $ex){
