@@ -86,6 +86,7 @@ Route::post('agentLogin',[\App\Http\Controllers\AmoleController::class,'agentLog
 Route::post('pinSet',[\App\Http\Controllers\AmoleController::class,'pinSet']);
 Route::post('eWalletProviders',[\App\Http\Controllers\AmoleController::class,'eWalletProviders']);
 Route::post('destinationBank',[\App\Http\Controllers\AmoleController::class,'destinationBank']);
+Route::post('keshiAPI',[\App\Http\Controllers\AmoleController::class,'keshiAPI']);
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();

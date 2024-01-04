@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Robin001\LaravelAmole\AmolePay;
 use Robin001\LaravelAmole\AmoleService;
+use Robin001\LaravelAmole\KeshiLoanService;
 use Robin001\LaravelAmole\Models\Account;
 use Robin001\LaravelAmole\Models\AirtimeDenomination;
 use Robin001\LaravelAmole\Models\AirtimeProvider;
@@ -33,10 +34,12 @@ class AmoleController extends Controller
 {
     protected $amoleService;
     protected $amolePay;
+    protected $keshiLoanService;
 
     public function __construct(){
         $this->amoleService = new AmoleService();
         $this->amolePay =  new AmolePay();
+        $this->keshiLoanService = new KeshiLoanService();
     }
 
     /**
@@ -1941,6 +1944,26 @@ class AmoleController extends Controller
 
     public function pinSet(Request $request){
         return $this->amoleService->pinSet($request->msisdn,$request->pin);
+    }
+
+    public function keshiAPI(Request $request){
+        // return "Keshi Loan Services";
+        if(!isset($request->keshi_data)){
+            $data = [
+                "msisdn" => $request->msisdn,
+                "sessionId" => $request->trans_id,
+                "newRequest" => true
+            ];
+        }elseif(isset($request->keshi_data)){
+            $data = [
+                "msisdn" => $request->msisdn,
+                "sessionId" => $request->trans_id,
+                "input" => $request->keshi_data,
+                "newRequest" => false
+            ];
+        }
+        $response = $this->keshiLoanService->postToKeshi($data);
+        return response()->json(['session_continue'=>!$response['close'],'response'=>$response['menuText']]);
     }
 
 }

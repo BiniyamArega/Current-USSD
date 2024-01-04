@@ -164,6 +164,7 @@ class UssdMenu extends Model
             ->first();
         $current_page = $message->current_page;
         logger("UssdMessage.message: ".$message->message);
+        logger("UssdMessage.transactionid: ".$message->transaction_id);
         if(!$message) {
             return(['type' => 'end', 'message' => __("ussd.error")]);
         }
@@ -203,6 +204,9 @@ class UssdMenu extends Model
                 if(UssdMenu::menuItemExists($message->ussd_code, $message->level.".".$message->message)) {
                     $level=$message->level.".".$message->message;
                     //Match default menu if any
+                }
+                elseif($message->level=='1.7.3.X'){
+                    $level=$message->level;
                 }
                 elseif($message->message === '00') { //Go up one level on entry of zero
                     $current_page = UssdMenu::nextPage($message->request_id);
@@ -302,7 +306,7 @@ class UssdMenu extends Model
                 $rv->value=$message->message;
                 $rv->save();
 
-                $data=array('code' => $message->ussd_code, 'msisdn' => $message->msisdn,'page'=>$current_page);
+                $data=array('code' => $message->ussd_code, 'msisdn' => $message->msisdn,'page'=>$current_page,'trans_id'=>$message->transaction_id);
                 $request_vars=UssdRequestVariable::where('request_id',$message->request_id)->get();
 
                 foreach($request_vars as $request_var) {

@@ -12,5 +12,11 @@ return [
 
     'application_id'=>env('FETTAN_APPLICATION_ID'),
 
-    'merchant_id'=>env('FETTAN_MERCHANT_ID')
+    'merchant_id'=>env('FETTAN_MERCHANT_ID'),
+
+    'keshi_url'=>env('KESHI_LOAN_URL'),
+
+    'keshi_username'=>env('KESHI_USERNAME'),
+
+    'keshi_password'=>env('KESHI_PASSWORD')
 ];
