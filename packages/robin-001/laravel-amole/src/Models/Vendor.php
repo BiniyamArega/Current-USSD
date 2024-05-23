@@ -17,6 +17,7 @@ class Vendor extends Model
     CONST DERASH = 'DERASH';
     CONST GUZOGO = 'GUZOGO';
     CONST LIYUBUS = 'LIYUBUS';
+    CONST ETAIRFLY = 'ETAIRFLY';
 
     protected $fillable = ['display_order','service_provider','provider_short_name','vendor_code','service_call'];
 

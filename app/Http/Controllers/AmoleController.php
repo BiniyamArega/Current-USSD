@@ -1845,6 +1845,69 @@ class AmoleController extends Controller
 
     }
 
+    public function etairFlygateLookup(Request $request){
+        try{
+            $bill = $this->amoleService->etairFlygateLookup($request->pnr);
+            if((int)$bill['TotalAmount'] != 0){
+                $response = $bill['Line1']."|".$bill['Line2']."|".$bill['Line3']."|".$bill['Line6']."|"."1. Coninue | 2. Cancel";
+                return response()->json(['session_continue' => 1, 'response' => $response]);
+            }else{
+                return response()->json(['session_continue'=>0,'response'=>$bill['ServiceAgreement'].'|'.__('ussd.thanks')]);
+            }
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
+    public function etairFlygatePayment(Request $request){
+        $msisdn = UssdMenu::formatMSISDN($request->msisdn);
+        $pnr = $request->pnr;
+        $additional_info=[
+            'BODY_VendorAccount'=>$pnr, // Liyu Bus Ticket Number/Referce ID
+            'BODY_AdditionalInfo1'=>Vendor::ETAIRFLY,
+        ];
+
+
+        try{
+            $bill = $this->amoleService->etairFlygateLookup($pnr);
+            $total_payment = $bill['TotalAmount'];
+
+        }
+        catch(\Exception $ex){
+            return response()->json(['session_continue' => 0, 'response' => $ex->getMessage()]);
+        }
+
+        if(!isset($request->confirm)){//display confirmation message
+            $message = __('ussd.confirm_etairfly',['pnr'=>$pnr,'amount'=>$total_payment]);
+            return response()->json(['session_continue'=>1,'response'=>$message]);
+        }
+
+        if($request->confirm!=env('CONFIRM_DIGIT')){
+            return  response()->json(['session_continue'=>0,'response'=>__('ussd.thanks')]);
+        }
+
+
+        try{
+            if($request->is_agent==1){
+                $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($msisdn))->firstOrFail();
+                $additional_info['BODY_AdditionalInfo5']=$agent->device_id;
+                $request->pin=null;
+            }
+            if(isset($request->source_account)){
+                $accounts = Account::join('account_types','accounts.account_type_id','=','account_types.id')->where('customer_id',$request->msisdn)->where('usage_type','O')->get();
+                $customer_account = $accounts[((int)$request->source_account)-1];
+            }
+            $response = $this->amolePay->billPayment($request->is_agent==1?"CASH$request->customer_msisdn":$customer_account->account_number,$total_payment,$request->is_agent==0 ? $request->pin:null,$additional_info);
+
+            $response=__('ussd.etairfly_success',['pnr'=>$pnr,'amount'=>$total_payment,'ref_num'=>$response->hdrReferenceNumber]);
+            return  response()->json(['session_continue'=>0,'response'=>$response]);
+        }
+        catch(Exception $ex){
+            return  response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
+        }
+    }
+
     public function unLockAccount(Request $request){
 
         $customer_id = $request->msisdn;

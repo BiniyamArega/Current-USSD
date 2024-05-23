@@ -28,6 +28,7 @@ return[
     'confirm_derash' => "Payment Confirmation\nBill ID: :bill_id\nAmount: :amount ETB.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_ethswitch' => "Payment Confirmation\nBill ID: :bill_id\nAmount: :amount ETB.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
     'confirm_websprix' => "Payment Confirmation\nClient ID: :client_id\nAmount: :amount ETB.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
+    'confirm_etairfly' => "Payment Confirmation\nPNR: :pnr\nAmount: :amount ETB.\n".env('CONFIRM_DIGIT').". Confirm.\n".env('CANCEL_DIGIT').". Cancel",
 
     'payment_success' => "Tansaction Successful!\nAmount: :amount ETB\nRecipient :recipient.\n",
     'payment_failed' => "Tansaction Failed!\n:error",
@@ -52,6 +53,7 @@ return[
     'derash_success' => "Payment Successful!\nBill ID: :bill_id\nAmount: :amount ETB\nRefNo: :ref_num\n",
     'ethswitch_success' => "Payment Successful!\nBill ID: :bill_id\nAmount: :amount ETB\nRefNo: :ref_num\n",
     'websprix_success' => "Payment Successful!\nClient ID: :client_id\nAmount: :amount ETB\nRefNo: :ref_num\n",
+    'etairfly_success' => "Payment Successful!\nPNR: :pnr\nAmount: :amount ETB\nRefNo: :ref_num\n",
 
     'unicash_enterp_list' => "Please select an enterprise \n:enterprises",
     'billers_list' => "Please select a biller \n:billers",

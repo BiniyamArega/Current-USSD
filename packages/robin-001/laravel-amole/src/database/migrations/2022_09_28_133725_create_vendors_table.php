@@ -86,6 +86,13 @@ class CreateVendorsTable extends Migration
                 'provider_short_name'=>'Liyu Bus',
                 'vendor_code'=>\Robin001\LaravelAmole\Models\Vendor::LIYUBUS,
                 'service_call'=>'LiyuBusLookup',
+            ],
+            [
+                'display_order'=>'',
+                'service_provider'=>'Ethiopian Airlines',
+                'provider_short_name'=>'ET Airlines',
+                'vendor_code'=>\Robin001\LaravelAmole\Models\Vendor::ETAIRFLY,
+                'service_call'=>'PNRETFlyGateLookup',
             ]
         ]);
 

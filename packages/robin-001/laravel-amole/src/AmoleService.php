@@ -293,6 +293,11 @@ class AmoleService
         return $this->callAmole($this->data)['BODY_ServiceResponse'];
     }
 
+    public function etairFlygateLookup($pnr){
+        $this->data['BODY_ServiceRequest'] = "<Service>PNRETFlyGateLookup</Service><SearchValue>$pnr</SearchValue>";
+        return $this->callAmole($this->data)['BODY_ServiceResponse'];
+    }
+
     public function billServiceProviders($type = 'A', $active = 'Y')
     {
 

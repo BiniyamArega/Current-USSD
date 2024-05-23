@@ -76,6 +76,8 @@ Route::post('ethSwitchBillLookup',[\App\Http\Controllers\AmoleController::class,
 Route::post('ethSwitchPayment',[\App\Http\Controllers\AmoleController::class,'ethSwitchPayment']);
 Route::post('websprixBillLookUp',[\App\Http\Controllers\AmoleController::class,'websprixBillLookUp']);
 Route::post('websprixPayment',[\App\Http\Controllers\AmoleController::class,'websprixPayment']);
+Route::post('etairFlygateLookup',[\App\Http\Controllers\AmoleController::class,'etairFlygateLookup']);
+Route::post('etairFlygatePayment',[\App\Http\Controllers\AmoleController::class,'etairFlygatePayment']);
 Route::post('changePIN',[\App\Http\Controllers\AmoleController::class,'changePIN']);
 Route::post('help',[\App\Http\Controllers\AmoleController::class,'customerCall']);
 Route::post('languageSet',[\App\Http\Controllers\AmoleController::class,'languageSet']);

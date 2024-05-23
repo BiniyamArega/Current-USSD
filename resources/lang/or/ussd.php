@@ -28,6 +28,7 @@ return[
     'confirm_derash' => "Kaffaltii Mirkanneessuf\nAdda baastu kaffaltii: :bill_id\nHamma: :amount ETB.\n".env('CONFIRM_DIGIT').". Mirkanessaa\n".env('CANCEL_DIGIT').". Haqaa",
     'confirm_ethswitch' => "Kaffaltii Mirkanneessuf\nAdda baastu kaffaltii: :bill_id\nHamma: :amount ETB.\n".env('CONFIRM_DIGIT').". Mirkanessaa\n".env('CANCEL_DIGIT').". Haqaa",
     'confirm_websprix' => "Kaffaltii Mirkanneessuf\nEenyummaa maamilaa: :client_id\nHamma: :amount ETB.\n".env('CONFIRM_DIGIT').". Mirkanessaa\n".env('CANCEL_DIGIT').". Haqaa",
+    'confirm_etairfly' => "Kaffaltii Mirkanneessuf\nPNR: :pnr\nHamma: :amount ETB.\n".env('CONFIRM_DIGIT').". Mirkanessaa.\n".env('CANCEL_DIGIT').". Haqaa",
 
     'payment_success' => "Daldallii milkaa’eera!\nHamma: :amount ETB\nNama fidhatuu :recipient.\n",
     'payment_failed' => "Daldallii hin milkoofnee!\n:error",
@@ -52,6 +53,7 @@ return[
     'derash_success' => "Kaffaltiin milkanaa’era!\nAdda baastu kaffaltii: :bill_id\nHamma: :amount ETB\nLakk. ragaa: :ref_num\n",
     'ethswitch_success' => "Kaffaltiin milkanaa’era!\nAdda baastu kaffaltii: :bill_id\nHamma: :amount ETB\nLakk. ragaa: :ref_num\n",
     'websprix_success' => "Kaffaltiin milkanaa’era!\nEenyummaa maamilaa: :client_id\nHamma: :amount ETB\nLakk. ragaa: :ref_num\n",
+    'etairfly_success' => "Kaffaltiin milkanaa’era!\nPNR: :pnr\nHamma: :amount ETB\nLakk. ragaa: :ref_num\n",
 
     'unicash_enterp_list' => "Maaloo Intarpraayizii filadhaa\n:enterprises",
     'billers_list' => "Maaloo kennaa tajaajilaa filadhaa\n:billers",

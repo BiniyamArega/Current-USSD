@@ -28,6 +28,7 @@ return[
     'confirm_derash' => "የክፍያ ማረጋገጫ\nየክፍያ መለያ: :bill_id\nመጠን: :amount ብር\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'confirm_ethswitch' => "የክፍያ ማረጋገጫ\nየክፍያ መለያ: :bill_id\nመጠን: :amount ብር\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
     'confirm_websprix' => "የክፍያ ማረጋገጫ\nየደንበኛ መታወቂያ: :client_id\nመጠን: :amount ብር\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
+    'confirm_etairfly' => "የክፍያ ማረጋገጫ\nPNR: :pnr\nመጠን: :amount ብር\n".env('CONFIRM_DIGIT').". አረጋግጥ\n".env('CANCEL_DIGIT').". አቋርጥ",
 
     'payment_success' => "ግብይቱ ተሳክቷል!\nመጠን: :amount ብር\nተቀባይ :recipient\n",
     'payment_failed' => "ግብይቱ አልተሳካም!\n:error",
@@ -45,13 +46,14 @@ return[
 
     'dstv_success' => "ክፍያው ተሳክቷል!\n:name\n:item\nመጠን፡ :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
     'canal_success' => "ክፍያው ተሳክቷል!\nጥቅል: :package\nመጠን፡ :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
-    'webirr_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
-    'guzogo_success' => "ክፍያው ተሳክቷል!\nPNR: :pnr\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
-    'liyubus_success' => "ክፍያው ተሳክቷል!\nየማጣቀሻ መለያ: :ticket_no\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
-    'unicash_success' => "ክፍያው ተሳክቷል!\nየማጣቀሻ መለያ: :ref_id\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
-    'derash_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
-    'ethswitch_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ETB\nማጣቀሻ ቁጥር: :ref_num\n",
+    'webirr_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
+    'guzogo_success' => "ክፍያው ተሳክቷል!\nPNR: :pnr\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
+    'liyubus_success' => "ክፍያው ተሳክቷል!\nየማጣቀሻ መለያ: :ticket_no\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
+    'unicash_success' => "ክፍያው ተሳክቷል!\nየማጣቀሻ መለያ: :ref_id\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
+    'derash_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
+    'ethswitch_success' => "ክፍያው ተሳክቷል!\nየክፍያ መለያ: :bill_id\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
     'websprix_success' => "ክፍያው ተሳክቷል!\nየደንበኛ መለያ: :client_id\nመጠን: :amount ብር\nማጣቀሻ ቁጥር፡ :ref_num\n",
+    'etairfly_success' => "ክፍያው ተሳክቷል!\nPNR: :pnr\nመጠን: :amount ብር\nማጣቀሻ ቁጥር: :ref_num\n",
 
     'unicash_enterp_list' => "እባክዎ ድርጅት ይምረጡ \n:enterprises",
     'billers_list' => "አገልግሎት ሰጪ ይምረጡ \n:billers",
