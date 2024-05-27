@@ -71,7 +71,7 @@ class AmoleService
 
     public function customerAdd($customer): Customer
     {
-        $this->data['BODY_ServiceRequest'] =  "<Service>CustomerAdd</Service><FirstName>$customer->first_name</FirstName><SecondName>$customer->second_name</SecondName><ThirdName/><MobileNumber>$customer->mobile_tel</MobileNumber><Email>$customer->email</Email><City>$customer->city</City><Country>Ethiopia</Country><Nationality>Ethiopia</Nationality><Residency>Ethiopia</Residency><Language>$customer->language</Language><Gender>$customer->gender</Gender><BirthDate>$customer->dob</BirthDate><ExtKey1/><ExtKey2/><ExtKey3/><SourceCode>USSDO</SourceCode>";
+        $this->data['BODY_ServiceRequest'] =  "<Service>CustomerAdd</Service><FirstName>$customer->first_name</FirstName><SecondName>$customer->second_name</SecondName><ThirdName/><MobileNumber>$customer->mobile_tel</MobileNumber><Email>$customer->email</Email><City>$customer->city</City><Country>Ethiopia</Country><Nationality>Ethiopia</Nationality><Residency>Ethiopia</Residency><Language>$customer->language</Language><Gender>$customer->gender</Gender><BirthDate>$customer->dob</BirthDate><ExtKey1/><ExtKey2/><ExtKey3/><SourceCode>USSDO</SourceCode><DeviceID>$customer->agent_device_id</DeviceID>";
 
         return new Customer($this->callAmole($this->data)['BODY_ServiceResponse']);
     }

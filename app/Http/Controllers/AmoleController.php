@@ -103,7 +103,7 @@ class AmoleController extends Controller
         ];
 
         $customer =new \stdClass();
-        $customer->mobile_tel=UssdMenu::formatMSISDN($request->msisdn);
+        $customer->mobile_tel=$request->is_agent==1?UssdMenu::formatMSISDN($request->customer_msisdn):UssdMenu::formatMSISDN($request->msisdn);
         $customer->first_name=$request->first_name;
         $customer->second_name=$request->surname;
         $customer->email=$request->email;
@@ -111,11 +111,19 @@ class AmoleController extends Controller
         $customer->dob=$request->dob;
         $customer->gender=$gender[$request->gender];
         $customer->language=$language[$request->language];
+        if($request->is_agent ==1){
+            $agent = Agent::where('sim_card_number',UssdMenu::formatMSISDN($request->msisdn))->firstOrFail();
+            $customer->agent_device_id = $agent->device_id;
+        }
+        else
+            $customer->agent_device_id = "";
 
         try{
             $this->amoleService->customerAdd($customer);
-            return response()->json(['session_continue'=>0,'response'=>__('ussd.register_success'),'goto'=>env('REGISTER_EXISTING')]);
-
+            if($request->is_agent==1)
+                return response()->json(['session_continue'=>0,'response'=>__('ussd.self_register_success'),'goto'=>env('REGISTER_EXISTING')]);
+            else
+                return response()->json(['session_continue'=>0,'response'=>__('ussd.agent_register_success'),'goto'=>env('REGISTER_EXISTING')]);
         }
         catch (\Exception $ex){
             return response()->json(['session_continue'=>0,'response'=>$ex->getMessage()]);
