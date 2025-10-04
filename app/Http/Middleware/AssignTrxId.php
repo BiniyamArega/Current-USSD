@@ -25,6 +25,7 @@ class AssignTrxId
         $trxId = $request->trxId ?? null;
 
         if(!isset($msisdn)){
+            $content = trim($request->getContent());
             $data= xmlrpc_decode($request->getContent());
             $trxId = $data[0]['TransactionId'] ?? null;
             $msisdn = $data[0]['MSISDN'] ?? null;
