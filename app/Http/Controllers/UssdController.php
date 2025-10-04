@@ -27,7 +27,7 @@ class UssdController extends Controller
     public function incoming(Request $request, AmoleService $amoleService)
     {
         $xml_request= $request->getContent();
-        //logger($xml_request);
+        logger($xml_request);
 
         $arr_request =   xmlrpc_decode($xml_request);
         $TransactionId = $arr_request[0]['TransactionId'] ?? '0';
